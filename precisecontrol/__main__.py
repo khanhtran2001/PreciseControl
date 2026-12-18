@@ -2,17 +2,22 @@
 
     python -m precisecontrol                 # gamepad -> MuJoCo twin (no real arm)
     python -m precisecontrol --demo          # no gamepad: scripted inputs, to check the sim
+    python -m precisecontrol --real mirror   # real arm read-only; the twin copies it
+    python -m precisecontrol --real armed    # the gamepad drives the real arm, twin mirrors it
     python -m precisecontrol --headless      # no viewer window (tests, ssh)
 """
 import argparse
+import os
 import time
 
 import numpy as np
 
-from .config import ARM, CONTROL_HZ, DEFAULT_MODEL, JOINTS, SHORT
+from .config import CONTROL_HZ, DEFAULT_MODEL
+from .controller import Controller, RunLog
 from .gamepad import PadState, PygamePad, ScriptedPad
-from .jog import CART_MODE, LOCKS, Jogger
+from .jog import Jogger
 from .kinematics import Kinematics
+from .robot import CAL_PATH, ArmBridge, Calibration, FeetechArm, TrackingFault
 from .sim import SimTwin
 
 
@@ -50,82 +55,95 @@ def demo_pad(t):
     return s
 
 
-def status_lines(jog, q):
-    st = jog.status()
-    state = "E-STOP" if st.estop else ("LOCKED" if st.position_lock else
-                                       ("ENABLED" if st.deadman else "idle (hold RB)"))
-    rows = [("Mode", st.mode.upper()), ("State", state), ("Speed", st.speed)]
-    if st.mode == CART_MODE:
-        rows.append(("Axis lock", st.lock + ("  [LIMIT]" if st.at_limit else "")))
-    else:
-        rows.append(("Selected", st.joint_name))
-    tcp = jog.tcp()
-    if tcp is not None:
-        rows.append(("TCP mm", f"X {tcp[0]*1000:+7.1f}  Y {tcp[1]*1000:+7.1f}  Z {tcp[2]*1000:+7.1f}"))
-        rows.append(("Pitch", f"{np.rad2deg(tcp[3]):+6.1f} deg"))
-    for i, j in enumerate(JOINTS):
-        mark = " <" if i == st.joint and i < len(ARM) else ""
-        rows.append((SHORT[j], f"{np.rad2deg(q[i]):+7.2f} deg{mark}"))
-    rows.append(("", st.message))
-    return rows
-
-
-def markers(jog):
-    """Target TCP (green) and, in Cartesian mode, dots along the axes that are free to move."""
-    tcp = jog.tcp()
-    if tcp is None:
-        return []
-    p = tcp[:3]
-    out = [(p, (0.1, 0.9, 0.2, 0.9), 0.006)]
-    if jog.mode == CART_MODE:
-        colors = [(1, 0.2, 0.2, 0.6), (0.2, 1, 0.2, 0.6), (0.3, 0.5, 1, 0.6)]
-        for k, free in enumerate(LOCKS[jog.lock][1]):
-            if not free:
-                continue
-            for s in np.linspace(-0.06, 0.06, 13):
-                if abs(s) > 1e-9:
-                    out.append((p + s * np.eye(3)[k], colors[k], 0.0025))
-    return out
-
-
-def run(args):
+def build(args):
     sim = SimTwin(args.model)
-    jog = Jogger(sim.lo, sim.hi, q0=np.zeros(6), kin=Kinematics(model=sim.model))
-    sim.reset(jog.target)
+    kin = Kinematics(model=sim.model)
+    jog = Jogger(sim.lo, sim.hi, q0=np.zeros(6), kin=kin)
     pad = ScriptedPad(demo_pad) if args.demo else PygamePad()
     print(f"Controller: {pad.name}")
-    if not args.headless:
-        sim.open_viewer()
+    bridge = None
+    if args.real != "off":
+        armed = args.real == "armed"
+        if armed and args.demo:
+            raise SystemExit("--demo can't drive the real arm")
+        cal = Calibration.load(args.calib, sim.lo, sim.hi, zero=args.zero)
+        if armed and not args.yes:
+            print("\nThe REAL ARM will hold its pose with torque on, then follow the gamepad.")
+            print("Clear the workspace. RB = deadman, Back = E-STOP, Ctrl-C = stop.")
+            if input("Type ARM to continue: ").strip() != "ARM":
+                raise SystemExit("not armed")
+        bridge = ArmBridge(FeetechArm(args.port, allow_write=armed), cal, armed=armed)
+    stamp = time.strftime("%Y%m%d_%H%M%S")
+    log = None if args.no_log else RunLog(os.path.join(args.log_dir, f"{stamp}_{args.real if args.real != 'off' else 'sim'}.csv"))
+    mode = "sim" if bridge is None else args.real
+    return Controller(sim, jog, pad, bridge=bridge, mode=mode, log=log)
 
+
+def loop(ctl, args, on_tick=None):
+    """Fixed-rate loop. on_tick(ctl) runs after each tick (the dashboard uses it)."""
     dt = 1.0 / CONTROL_HZ
     t_end = time.monotonic() + args.seconds if args.seconds else None
     next_t = time.monotonic()
+    viewer = not args.headless
+    while True:
+        if t_end and time.monotonic() > t_end:
+            break
+        if viewer and not ctl.sim.viewer_running():
+            break
+        ctl.tick(dt)
+        if viewer:
+            ctl.sim.sync_viewer(ctl.status_lines(), ctl.markers())
+        if on_tick:
+            on_tick(ctl)
+        next_t += dt
+        late = time.monotonic() - next_t
+        if late > 0.5:  # we were stalled (window drag, debugger): don't try to catch up
+            next_t = time.monotonic()
+        time.sleep(max(0.0, next_t - time.monotonic()))
+
+
+def run(args, on_tick=None):
+    ctl = build(args)
     try:
-        while True:
-            if t_end and time.monotonic() > t_end:
-                break
-            if not args.headless and not sim.viewer_running():
-                break
-            target = jog.update(pad.read(), dt)
-            sim.set_target(target)
-            sim.step(dt)
-            if not args.headless:
-                sim.sync_viewer(status_lines(jog, sim.q()), markers(jog))
-            next_t += dt
-            time.sleep(max(0.0, next_t - time.monotonic()))
+        ctl.start()
+        if not args.headless:
+            ctl.sim.open_viewer()
+        loop(ctl, args, on_tick)
     except KeyboardInterrupt:
         pass
+    except TrackingFault as e:
+        print(f"STOPPED: {e}")
     finally:
-        sim.close()
-    return jog, sim
+        ctl.stop(release=args.release_on_exit)
+        ctl.sim.close()
+        if ctl.log is not None:
+            print(f"Log: {ctl.log.path}")
+    return ctl
 
 
-def main(argv=None):
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+def add_args(p):
     p.add_argument("--model", default=DEFAULT_MODEL, help="MuJoCo scene.xml of the SO101")
     p.add_argument("--demo", action="store_true", help="scripted inputs instead of a gamepad")
     p.add_argument("--headless", action="store_true", help="no viewer window")
     p.add_argument("--seconds", type=float, default=0, help="stop after this long (0 = run until closed)")
+    p.add_argument("--real", choices=["off", "mirror", "armed"], default="off",
+                   help="off: simulation only. mirror: read the real arm, twin follows it (read-only). "
+                        "armed: the gamepad drives the real arm")
+    p.add_argument("--port", default="/dev/ttyACM0")
+    p.add_argument("--calib", default=CAL_PATH, help="LeRobot calibration json of the follower")
+    p.add_argument("--zero", choices=["A", "B"], default="A",
+                   help="servo zero: A = middle of calibrated range (default), B = 2047")
+    p.add_argument("--yes", action="store_true", help="skip the typed ARM confirmation")
+    p.add_argument("--release-on-exit", action="store_true",
+                   help="torque off when the program ends (support the arm!). Default: keep holding")
+    p.add_argument("--log-dir", default="logs")
+    p.add_argument("--no-log", action="store_true")
+    return p
+
+
+def main(argv=None):
+    p = add_args(argparse.ArgumentParser(description=__doc__,
+                                         formatter_class=argparse.RawDescriptionHelpFormatter))
     run(p.parse_args(argv))
 
 
