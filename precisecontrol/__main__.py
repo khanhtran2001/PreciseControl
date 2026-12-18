@@ -4,6 +4,7 @@
     python -m precisecontrol --demo          # no gamepad: scripted inputs, to check the sim
     python -m precisecontrol --real mirror   # real arm read-only; the twin copies it
     python -m precisecontrol --real armed    # the gamepad drives the real arm, twin mirrors it
+    python -m precisecontrol --dashboard     # + web dashboard on http://localhost:8766
     python -m precisecontrol --headless      # no viewer window (tests, ssh)
 """
 import argparse
@@ -104,6 +105,16 @@ def loop(ctl, args, on_tick=None):
 
 def run(args, on_tick=None):
     ctl = build(args)
+    dash = None
+    if args.dashboard:
+        from .dashboard import Dashboard
+        dash = Dashboard(ctl, host=args.dashboard_host, port=args.dashboard_port).start()
+        prev = on_tick
+
+        def on_tick(c, prev=prev):
+            dash.update(c)
+            if prev:
+                prev(c)
     try:
         ctl.start()
         if not args.headless:
@@ -116,6 +127,8 @@ def run(args, on_tick=None):
     finally:
         ctl.stop(release=args.release_on_exit)
         ctl.sim.close()
+        if dash is not None:
+            dash.stop()
         if ctl.log is not None:
             print(f"Log: {ctl.log.path}")
     return ctl
@@ -136,6 +149,10 @@ def add_args(p):
     p.add_argument("--yes", action="store_true", help="skip the typed ARM confirmation")
     p.add_argument("--release-on-exit", action="store_true",
                    help="torque off when the program ends (support the arm!). Default: keep holding")
+    p.add_argument("--dashboard", action="store_true", help="serve the web dashboard")
+    p.add_argument("--dashboard-port", type=int, default=8766)
+    p.add_argument("--dashboard-host", default="127.0.0.1",
+                   help="0.0.0.0 to open it from another computer on your network")
     p.add_argument("--log-dir", default="logs")
     p.add_argument("--no-log", action="store_true")
     return p

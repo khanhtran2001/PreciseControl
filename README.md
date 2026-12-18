@@ -11,7 +11,7 @@ moving straight up by 2 mm, along a single axis, or holding position while you c
 | 1 | Simulation twin driven by the gamepad (joint jog, speeds, deadman, position lock, e-stop) | done |
 | 2 | Jog modes: Cartesian X/Y/Z with axis lock, tool pitch, step jog | done |
 | 3 | Real SO-ARM101 mirrored live with the simulation (mirror check, armed jog, safety, run log) | done |
-| 4 | Control dashboard (sim view, mode, selected joint, locks, angles) | next |
+| 4 | Control dashboard (3D twin, mode, selected joint, axis locks, angles, events) | done |
 
 ## Run
 
@@ -26,6 +26,22 @@ $PY -m precisecontrol                # 2. jog the simulated arm with the control
 $PY -m precisecontrol --demo         #    no controller? scripted inputs
 $PY -m unittest discover -s tests -t .   # tests, no hardware needed
 ```
+
+## Dashboard
+
+```bash
+$PY -m precisecontrol --dashboard                 # then open http://localhost:8766
+$PY -m precisecontrol --real armed --dashboard
+```
+
+One page with the 3D twin (drag to orbit, scroll to zoom), a big state banner (ENABLED / IDLE /
+POSITION LOCKED / E-STOP), the mode and speed, **what you are controlling** (the selected joint, or the
+tool point), the X/Y/Z lock badges, the tool point (target vs real, mm), every joint as a bar between
+its limits (green line = target, orange dot = measured, the selected joint highlighted), the events
+and faults, and a cheat sheet of the controls. It is read-only and works offline (three.js is
+vendored). `--dashboard-host 0.0.0.0` makes it reachable from another computer on your network.
+
+![Dashboard](docs/img/dashboard.png)
 
 ## The real arm
 
@@ -160,4 +176,5 @@ position, pitch and roll, but not yaw (yaw follows from where the arm points).
 - `precisecontrol/sim.py`: MuJoCo twin, viewer with status overlay
 - `precisecontrol/robot.py`: Feetech bus, LeRobot calibration, the safety layer (`ArmBridge`)
 - `precisecontrol/controller.py`: one tick of gamepad -> jog -> arm -> twin, the run log
+- `precisecontrol/dashboard.py`, `precisecontrol/web/`: the dashboard server and page
 - `precisecontrol/__main__.py`: command line and the 100 Hz loop

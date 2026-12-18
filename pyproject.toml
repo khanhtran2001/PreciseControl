@@ -10,3 +10,6 @@ real = ["feetech-servo-sdk"]
 
 [tool.setuptools]
 packages = ["precisecontrol"]
+
+[tool.setuptools.package-data]
+precisecontrol = ["web/*", "web/vendor/*"]

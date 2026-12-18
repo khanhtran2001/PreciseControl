@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PreciseControl</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/app.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/vendor/three.module.min.js",
+  "three/addons/controls/OrbitControls.js": "/vendor/OrbitControls.js"
+} }
+</script>
+</head>
+<body>
+<header>
+  <h1>PreciseControl</h1>
+  <span id="robot" class="pill">…</span>
+  <span id="control" class="pill">…</span>
+  <span id="pad" class="pill">…</span>
+  <span id="clock" class="muted"></span>
+</header>
+<main>
+  <section id="view-wrap">
+    <div id="view"></div>
+    <div id="legend"><span class="dot green"></span>target tool point <span class="dot orange"></span>real tool point
+      <span class="dot red"></span>X <span class="dot lime"></span>Y <span class="dot blue"></span>Z free axes</div>
+    <div id="nolink" hidden>Waiting for the controller program…</div>
+  </section>
+  <aside>
+    <div id="state" class="big">…</div>
+    <div class="row">
+      <div class="card"><div class="label">Mode</div><div id="mode" class="value">…</div></div>
+      <div class="card"><div class="label">Speed</div><div id="speed" class="value">…</div></div>
+    </div>
+    <div class="card" id="selcard"><div class="label">Controlling</div><div id="selected" class="value">…</div></div>
+    <div class="card" id="lockcard"><div class="label">Axis lock</div>
+      <div id="axes"><span data-ax="0">X</span><span data-ax="1">Y</span><span data-ax="2">Z</span></div>
+      <div id="lockname" class="muted"></div>
+    </div>
+    <div class="card"><div class="label">Tool point (mm, deg)</div>
+      <table id="tcp"><tr><th></th><th>X</th><th>Y</th><th>Z</th><th>pitch</th></tr>
+        <tr><td>target</td><td></td><td></td><td></td><td></td></tr>
+        <tr><td>real</td><td></td><td></td><td></td><td></td></tr></table>
+    </div>
+    <div class="card"><div class="label">Joints</div><div id="joints"></div></div>
+    <div id="message" class="card msg"></div>
+  </aside>
+</main>
+<section id="bottom">
+  <div class="card"><div class="label">Events</div><ul id="events"></ul></div>
+  <div class="card"><div class="label">Controls (PS2-style pad / Xbox)</div>
+    <table class="keys">
+      <tr><td><b>R1</b> / RB hold</td><td>deadman: nothing moves without it</td></tr>
+      <tr><td>1 / Y</td><td>JOINT ↔ CARTESIAN</td></tr>
+      <tr><td>L1 / LB</td><td>speed: coarse → fine → ultra-fine → step</td></tr>
+      <tr><td>R2 · L2</td><td>gripper open · close</td></tr>
+      <tr><td>2 / B</td><td>position lock</td></tr>
+      <tr><td>3 / A + R1</td><td>home</td></tr>
+      <tr><td>SELECT</td><td>E-STOP (START clears)</td></tr>
+      <tr><td colspan="2" class="sub">JOINT</td></tr>
+      <tr><td>left stick ↕</td><td>jog selected joint</td></tr>
+      <tr><td>D-pad ◀ ▶</td><td>select joint</td></tr>
+      <tr><td colspan="2" class="sub">CARTESIAN</td></tr>
+      <tr><td>left stick</td><td>X ↕, Y ↔</td></tr>
+      <tr><td>right stick ↕ / ↔</td><td>Z / wrist roll</td></tr>
+      <tr><td>D-pad ▲ ▼</td><td>tool pitch</td></tr>
+      <tr><td>4 / X</td><td>axis lock preset</td></tr>
+    </table>
+  </div>
+</section>
+<script type="module" src="/app.js"></script>
+</body>
+</html>
