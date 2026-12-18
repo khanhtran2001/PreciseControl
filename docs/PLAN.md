@@ -1,6 +1,6 @@
 # PreciseControl: project plan
 
-_Draft for review, 2026-12-18. Nothing below is built until you agree. Edit freely._
+_Draft v2 for review, 2026-12-18: modules in build order, real-to-sim match first. Nothing below is built until you agree. Edit freely._
 
 ## 1. Goal
 
@@ -41,7 +41,7 @@ gamepad, policy/teleop arbitration, Isaac Sim / the dnn15 GPU server.
 | G5 | Port errors are cryptic (`/dev/ttyACM0` missing) | fixed port | auto-detect (`/dev/serial/by-id`), clear message (on WIP branch) |
 | G6 | No force limit | servos run at their default max torque | `--torque-limit` % (on WIP branch). Decide the default (section 7) |
 | G7 | VS Code "not responding" while the viewer runs | likely the viewer redrawing every 10 ms plus a terminal flooded/stopped | redraw the viewer at 30 Hz, measure CPU |
-| G8 | Twin vs real alignment unchecked | zero convention A/B and joint signs never confirmed on this arm | mirror check procedure (M1) with a pass/fail table |
+| G8 | Twin vs real alignment unchecked | zero convention A/B, joint signs and gripper mapping never confirmed on this arm | M1: twin check tool, per-joint calibration file |
 | G9 | Dashboard can only watch | first version was read-only | control panel (M3) |
 | G10 | Home = middle of every range (arm stretched out) | placeholder | a safe "ready" pose you choose, saved in config |
 
@@ -74,7 +74,7 @@ Open question: is CYLINDER useful to you, or should it be dropped to keep things
 - **Dashboard controls (new)**: click mode/frame/speed/lock, ±1 mm / ±0.1 mm step buttons, go-to
   XYZ, save/go/delete teach points, E-STOP button. Rule: any web action that moves the real arm
   needs R1 held on the pad, except single steps ≤ 5 mm, which are bounded and run at "fine".
-  (Decide in section 7.)
+  (Decide in section 8.)
 - **MuJoCo viewer**: optional (`--no-viewer`); the dashboard is the main interface.
 
 ### 4.3 Safety (must hold in every mode)
@@ -93,43 +93,68 @@ Open question: is CYLINDER useful to you, or should it be dropped to keep things
 One CSV per run, 100 Hz: who drives (gamepad / external), mode, frame, speed, lock, deadman,
 E-STOP, events, target / goal / measured per joint, tool point. Teach points saved with the run.
 
-## 5. Milestones and acceptance tests
+## 5. Modules, in build order
 
-Each milestone ends with a push to `main` and a check you run on the real arm.
+Each module is finished and checked on the real arm before the next one starts.
 
-**M0. Make what exists usable (first)**
-- Wizard: no duplicate bindings, confirm each, live test at the end. Offer SDL mapping when known.
-- Clear on-screen reasons: MIRROR read-only, no pad, R1 not held, E-STOP. Live pad row. PS labels.
-- Port auto-detect, torque limit option, viewer at 30 Hz.
-- *Accept:* with the arm armed, holding R1 and pushing the left stick moves J2 smoothly in the
-  real arm and the twin; releasing R1 stops it at once; SELECT stops it; you can tell from the
-  screen why it isn't moving in each of the 4 "not moving" cases.
+| # | Module | Job | Depends on | Exists today |
+|---|---|---|---|---|
+| 1 | `sim` | load the SO101 MuJoCo model, set/show a joint pose, viewer | - | yes |
+| 2 | `calib` | servo counts ↔ model radians, per joint: zero offset, direction sign, scale; gripper mapping | LeRobot calibration json | partly (in `robot.py`, signs unverified) |
+| 3 | `servo_bus` | read present positions from the 6 STS3215 servos (read-only), port auto-detect | port | yes (read part) |
+| 4 | `twin` (mirror) | real positions → calib → sim pose, live at 50-100 Hz, plus a check tool | 1, 2, 3 | yes, but never validated |
+| 5 | `gamepad` | read the pad, map buttons (wizard without duplicates, SDL mapping for known pads) | - | yes, wizard buggy |
+| 6 | `jog` | modes, frames, locks, speeds, teach points: pad → joint target (pure logic) | 1, 5 | yes + WIP branch |
+| 7 | `kinematics` | tool point FK / IK on the model | 1 | yes |
+| 8 | `arm_bridge` | write goals safely: deadman, speed cap, range clip, lead cap, watchdog, torque limit | 2, 3 | yes, untested on the arm |
+| 9 | `dashboard` | the interface: status, reasons, controls | all | read-only version |
+| 10 | `runlog` | CSV of intent / command / measured | 4, 6, 8 | yes |
 
-**M1. Trust the twin**
-- Mirror check procedure: move each joint by hand to 3 marked positions, compare twin vs real.
-- Confirm zero convention (A/B) and joint signs; pick a safe ready/home pose.
-- *Accept:* every joint within 2° of the marked positions; tool point error documented.
+## 6. Milestones and acceptance tests
 
-**M2. Control modes**
-- TOOL and CYLINDER frames, teach points, go-to (from the WIP branch, reviewed).
-- *Accept:* on the real arm, Z-only lock moves 20 mm down with < 1 mm drift in X/Y (measured
-  with a ruler or dial); step mode 10 × 1 mm = 10 ± 0.5 mm; a teach point returns within 1 mm.
+**M1. Real-to-sim match (first)**: when a motor moves, the sim moves the same way.
+- Read-only only: torque off, you move the arm by hand. Nothing is ever written to the servos.
+- A `twin check` tool that, joint by joint, asks you to put the joint at known positions
+  (both ends of its range and the middle, plus the marked zero pose), and records
+  raw counts, the model angle and the twin's angle.
+- From that: confirm or fix per joint the **zero offset** (convention A = middle of the calibrated
+  range, or B = 2047), the **direction sign** (+1/-1), and the **scale** (4096 counts per turn), and the
+  gripper's open/closed mapping. Result saved to a `twin_calibration.json`, not hard-coded.
+- Live mirror view with real-vs-sim numbers per joint on screen.
+- *Accept:* for each of the 5 arm joints, at 3 positions, the twin angle is within **2°** of the real
+  one (checked against a protractor or the arm's own limits); moving any one joint by hand moves only
+  that joint in the twin, in the same direction; the gripper reads closed/open correctly; the tool
+  point in the twin is within ~10 mm of a measured point on the table.
 
-**M3. Control-panel dashboard**
+**M2. Gamepad that works on your pad**
+- Fixed wizard (no duplicate bindings, confirm each, live test at the end), SDL mapping offered
+  for your "USB Gamepad"; on-screen labels R1, L1, 1-4, SELECT, START; live pad row.
+- *Accept:* the check screen shows every button and both sticks correctly, sim only.
+
+**M3. Jog the twin (sim only)**
+- All modes from 4.1, in the sim, driven by the pad; reasons shown when not moving.
+- *Accept:* you can do each mode and lock in the sim and the screen always says why it isn't moving.
+
+**M4. Drive the real arm**
+- `arm_bridge` with torque limit, on top of the M1 calibration. Start in JOINT mode, fine speed.
+- *Accept:* R1 + left stick moves J2 smoothly on the real arm and the twin follows within 2°;
+  releasing R1 stops it at once; SELECT stops it; Z-only lock moves 20 mm down with < 1 mm X/Y drift;
+  step mode 10 × 1 mm = 10 ± 0.5 mm.
+
+**M5. Control-panel dashboard**
 - Clickable mode/frame/speed/lock, step buttons, go-to XYZ, teach points, E-STOP button.
 - *Accept:* a full pick-and-place approach done from the dashboard + R1 only.
 
-**M4. Research hooks**
-- Run log reviewed with you against what the failure detector needs; export to your
-  so101lab episode format if useful.
+**M6. Research hooks**: run log reviewed against what the failure detector needs.
 
-## 6. Order and rough effort
+## 7. Order
 
-M0 → M1 → M2 → M3 → M4. M0 and M1 need you at the arm (I can't press buttons or move the
-arm by hand); I prepare everything so each check is one command.
+M1 → M2 → M3 → M4 → M5 → M6. M1, M2 and M4 need you at the arm (I can't press buttons or move
+the arm by hand); I prepare each check as one command with clear prompts.
 
-## 7. Decisions needed from you
+## 8. Decisions needed from you
 
+0. M1 first, as you said: OK to start with the read-only twin check tool?
 1. Default torque limit when armed: 50 %? (lower = safer, but may sag under gravity)
 2. Dashboard steps without R1 (≤ 5 mm, at fine speed): allowed, or always require R1?
 3. Keep the CYLINDER frame?
@@ -137,7 +162,7 @@ arm by hand); I prepare everything so each check is one command.
 5. MuJoCo viewer window: keep it, or dashboard only?
 6. Anything missing from the mode list or the interface?
 
-## 8. Later extensions (not now)
+## 9. Later extensions (not now)
 
 - Failure detector → gamepad handoff (hook exists: `Controller.handoff()`), once the detector's
   false-alarm rate is low.
