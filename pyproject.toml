@@ -1,0 +1,12 @@
+[project]
+name = "precisecontrol"
+version = "0.1.0"
+description = "Precise gamepad jog control for the SO-ARM101, with a live MuJoCo twin"
+requires-python = ">=3.10"
+dependencies = ["numpy", "mujoco>=3.0", "pygame>=2.1"]
+
+[project.optional-dependencies]
+real = ["feetech-servo-sdk"]
+
+[tool.setuptools]
+packages = ["precisecontrol"]
