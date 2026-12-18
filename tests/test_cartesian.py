@@ -2,7 +2,7 @@ import unittest
 
 import numpy as np
 
-from precisecontrol.jog import CART_MODE, LOCKS, Jogger
+from precisecontrol.jog import CART_MODE, LOCKS, Jogger, lock_label
 from precisecontrol.kinematics import Kinematics
 from precisecontrol.sim import SimTwin
 
@@ -54,8 +54,11 @@ class TestCartesianJog(unittest.TestCase):
         return self.j.kin.pose(self.j.target)
 
     def set_lock(self, name):
-        while LOCKS[self.j.lock][0] != name:
+        for _ in range(len(LOCKS)):
+            if lock_label(self.j.lock, self.j.frame) == name:
+                return
             tap(self.j, "x")
+        raise AssertionError(f"no lock {name}")
 
     def test_z_down_keeps_x_y_and_pitch(self):
         p = self.run_for(pad(ry=-1.0, rb=True), 2.0)  # fine: 10 mm/s
@@ -70,7 +73,7 @@ class TestCartesianJog(unittest.TestCase):
         self.assertGreater(p[2] - self.p0[2], 0.008)
 
     def test_xy_plane_lock_holds_height(self):
-        self.set_lock("XY PLANE")
+        self.set_lock("X + Y PLANE")
         p = self.run_for(pad(ly=0.8, lx=-0.7, ry=1.0, rb=True), 2.0)
         self.assertAlmostEqual(p[2], self.p0[2], delta=2e-4)
         self.assertGreater(np.linalg.norm(p[:2] - self.p0[:2]), 0.01)

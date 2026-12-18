@@ -73,7 +73,9 @@ def build(args):
             print("Clear the workspace. RB = deadman, Back = E-STOP, Ctrl-C = stop.")
             if input("Type ARM to continue: ").strip() != "ARM":
                 raise SystemExit("not armed")
-        bridge = ArmBridge(FeetechArm(args.port, allow_write=armed), cal, armed=armed)
+        arm = FeetechArm(args.port, allow_write=armed)
+        print(f"Arm on {arm.port_name}")
+        bridge = ArmBridge(arm, cal, armed=armed, torque_limit=args.torque_limit / 100.0)
     stamp = time.strftime("%Y%m%d_%H%M%S")
     log = None if args.no_log else RunLog(os.path.join(args.log_dir, f"{stamp}_{args.real if args.real != 'off' else 'sim'}.csv"))
     mode = "sim" if bridge is None else args.real
@@ -142,7 +144,11 @@ def add_args(p):
     p.add_argument("--real", choices=["off", "mirror", "armed"], default="off",
                    help="off: simulation only. mirror: read the real arm, twin follows it (read-only). "
                         "armed: the gamepad drives the real arm")
-    p.add_argument("--port", default="/dev/ttyACM0")
+    p.add_argument("--port", default="auto",
+                   help="servo board serial port, e.g. /dev/ttyACM0. auto = the only one present")
+    p.add_argument("--torque-limit", type=float, default=50,
+                   help="armed: max servo torque in %% of the servo maximum (5-100, default 50). "
+                        "Limits how hard the arm can push or squeeze; resets at servo power-off")
     p.add_argument("--calib", default=CAL_PATH, help="LeRobot calibration json of the follower")
     p.add_argument("--zero", choices=["A", "B"], default="A",
                    help="servo zero: A = middle of calibrated range (default), B = 2047")

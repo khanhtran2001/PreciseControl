@@ -16,6 +16,7 @@ Safety (ArmBridge):
     (blocked, collision, overload), the goal is set to where the arm really is, and
     the jog goes to E-STOP. That's a basic runtime failure monitor, logged for your research.
 """
+import glob
 import json
 import os
 import time
@@ -28,7 +29,7 @@ CAL_PATH = os.path.expanduser(
     "~/.cache/huggingface/lerobot/calibration/robots/so_follower/khanh_follower.json")
 COUNTS_PER_REV = 4095
 IDS = [1, 2, 3, 4, 5, 6]
-TORQUE_ENABLE, GOAL_POSITION, PRESENT_POSITION = 40, 42, 56
+TORQUE_ENABLE, GOAL_POSITION, TORQUE_LIMIT, PRESENT_POSITION = 40, 42, 48, 56
 
 MAX_JOINT_SPEED = np.deg2rad(60.0)   # rad/s cap on the goal, per joint (gripper included)
 COUNT_MARGIN = 20                    # counts kept inside the calibrated range (~1.8 deg)
@@ -80,13 +81,39 @@ class Calibration:
         return np.clip(c, self.mn + COUNT_MARGIN, self.mx - COUNT_MARGIN)
 
 
+def find_port(port="auto"):
+    """The serial port of the arm's servo board. "auto": the only USB serial port present."""
+    if port and port != "auto":
+        if os.path.exists(port):
+            return port
+        raise IOError(f"{port} does not exist. Ports present: {list_ports() or 'none'}. "
+                      "Is the arm's USB cable in and the servo power on? Try --port auto.")
+    ports = list_ports()
+    if len(ports) == 1:
+        return ports[0]
+    if not ports:
+        raise IOError("No USB serial port found (/dev/ttyACM*, /dev/ttyUSB*). Plug in the arm's "
+                      "USB cable, check the servo board power, then run `ls /dev/ttyACM*` again.")
+    raise IOError(f"Several serial ports: {ports}. Pick one with --port (unplug the arm, see "
+                  "which one disappears: that's the arm; `lerobot-find-port` does the same).")
+
+
+def list_ports():
+    by_id = sorted(glob.glob("/dev/serial/by-id/*"))
+    if by_id:
+        return [os.path.realpath(p) for p in by_id]
+    return sorted(glob.glob("/dev/ttyACM*") + glob.glob("/dev/ttyUSB*"))
+
+
 class FeetechArm:
     """Minimal STS3215 access with scservo_sdk (installed with LeRobot)."""
 
-    def __init__(self, port="/dev/ttyACM0", baud=1_000_000, allow_write=False):
+    def __init__(self, port="auto", baud=1_000_000, allow_write=False):
         from scservo_sdk import COMM_SUCCESS, GroupSyncRead, PacketHandler, PortHandler
         self._ok = COMM_SUCCESS
         self.allow_write = allow_write
+        port = find_port(port)
+        self.port_name = port
         self.port, self.ph = PortHandler(port), PacketHandler(0)
         if not (self.port.openPort() and self.port.setBaudRate(baud)):
             raise IOError(f"cannot open {port} at {baud}. Is the arm plugged in and powered?")
@@ -111,6 +138,23 @@ class FeetechArm:
             w.addParam(i, [c & 0xFF, (c >> 8) & 0xFF])
         return w.txPacket() == self._ok
 
+    def set_torque_limit(self, fraction):
+        """Max servo torque, as a fraction of the servo's maximum (RAM: resets on power cycle).
+        Limits how hard the arm can push or squeeze."""
+        if not self.allow_write:
+            raise PermissionError("arm opened read-only")
+        v = int(round(np.clip(fraction, 0.05, 1.0) * 1000))
+        ok = True
+        for i in IDS:
+            for _ in range(3):
+                self.ph.write2ByteTxRx(self.port, i, TORQUE_LIMIT, v)
+                got, r, _ = self.ph.read2ByteTxRx(self.port, i, TORQUE_LIMIT)
+                if r == self._ok and got == v:
+                    break
+            else:
+                ok = False
+        return ok
+
     def torque(self, on):
         if on and not self.allow_write:
             raise PermissionError("arm opened read-only")
@@ -134,8 +178,9 @@ class ArmBridge:
 
     `arm` is anything with read_counts() / write_counts() / torque(); tests use a fake."""
 
-    def __init__(self, arm, cal, armed=False, clock=time.monotonic, log=None):
+    def __init__(self, arm, cal, armed=False, clock=time.monotonic, log=None, torque_limit=None):
         self.arm, self.cal, self.armed, self.clock = arm, cal, armed, clock
+        self.torque_limit = torque_limit  # fraction 0..1 of max servo torque, None = leave as is
         self.goal = None       # rad, what was last sent
         self.q = None          # rad, last measurement
         self.fails = 0
@@ -164,6 +209,9 @@ class ArmBridge:
             raise TrackingFault("cannot read the arm")
         self.goal = q.copy()
         if self.armed:
+            if self.torque_limit is not None and hasattr(self.arm, "set_torque_limit"):
+                if not self.arm.set_torque_limit(self.torque_limit):
+                    raise TrackingFault("torque limit was not confirmed by every servo")
             self.arm.write_counts(self.cal.to_counts(self.goal))
             if not self.arm.torque(True):
                 raise TrackingFault("torque on was not confirmed by every servo")

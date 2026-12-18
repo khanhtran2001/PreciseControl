@@ -224,3 +224,28 @@ class TestHandoffHook(TestControllerReal):
         ctl.set_external(ctl.measured + 0.02)
         self.run_for(pad(rb=True), 0.05)
         self.assertEqual(ctl.source, "gamepad")
+
+
+class TestPortAndTorque(unittest.TestCase):
+    def test_find_port_messages(self):
+        from unittest import mock
+        from precisecontrol import robot
+        with mock.patch.object(robot, "list_ports", return_value=[]):
+            with self.assertRaisesRegex(IOError, "No USB serial port"):
+                robot.find_port("auto")
+        with mock.patch.object(robot, "list_ports", return_value=["/dev/ttyACM1"]):
+            self.assertEqual(robot.find_port("auto"), "/dev/ttyACM1")
+            with self.assertRaisesRegex(IOError, "ttyACM1"):
+                robot.find_port("/dev/ttyACM0")
+        with mock.patch.object(robot, "list_ports", return_value=["/dev/ttyACM0", "/dev/ttyUSB0"]):
+            with self.assertRaisesRegex(IOError, "Several"):
+                robot.find_port("auto")
+
+    def test_torque_limit_set_before_torque_on(self):
+        clock = Clock()
+        cal = Calibration(CAL, SIM_LO, SIM_HI)
+        arm = FakeArm(cal.mid, clock)
+        calls = []
+        arm.set_torque_limit = lambda f: calls.append(("limit", f, arm.torque_on)) or True
+        ArmBridge(arm, cal, armed=True, clock=clock, torque_limit=0.4).start()
+        self.assertEqual(calls, [("limit", 0.4, False)])
