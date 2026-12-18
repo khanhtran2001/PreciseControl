@@ -69,6 +69,20 @@ power off?"); it retries every second and goes back to `CONNECTED` by itself, no
 Ctrl+Z is refused (a suspended program can't watch the arm); Ctrl+C, SIGTERM and SIGHUP exit
 cleanly. The only write is torque OFF, and only after you confirm.
 
+**Live twin** (`precisecontrol/twin.py`, read-only):
+
+```bash
+python -m precisecontrol.twin                 # MuJoCo window follows the real arm
+python -m precisecontrol.twin --torque-off    # first offers to switch torque off (asks you to hold the arm, type OFF)
+python -m precisecontrol.twin --headless      # no window: prints the angles twice a second
+```
+
+The overlay shows the arm state and its reason, then per joint: raw counts, model degrees,
+`OUT OF MODEL RANGE` if past the model's joint limit, `(last seen)` while LOST, and where the
+calibration came from. Options: `--port`, `--model`, `--ignore-saved` (LeRobot defaults instead
+of the saved twin calibration). Ctrl+Z is refused; Ctrl+C or closing the window prints
+`Disconnected.`
+
 ## Your controller
 
 Xbox, PlayStation and Switch Pro pads work as they are. Generic USB pads (the PS2-style ones with
