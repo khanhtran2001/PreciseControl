@@ -12,6 +12,7 @@ moving straight up by 2 mm, along a single axis, or holding position while you c
 | 2 | Jog modes: Cartesian X/Y/Z with axis lock, tool pitch, step jog | done |
 | 3 | Real SO-ARM101 mirrored live with the simulation (mirror check, armed jog, safety, run log) | done |
 | 4 | Control dashboard (3D twin, mode, selected joint, axis locks, angles, events) | done |
+| M1 | Digital twin, read-only (calibration, bus, connection, live twin, check, verify): see `docs/TASKS.md` | in progress |
 
 ## Setup (once)
 
@@ -36,6 +37,20 @@ python -m unittest discover -s tests -t .  # tests, no hardware needed
 ```
 
 Another model path: `--model path/to/scene.xml` or `PRECISE_MODEL=...`.
+
+## Digital twin (Milestone 1)
+
+The real arm's motor positions drive the MuJoCo model, joint by joint, read-only.
+
+**Calibration** (`precisecontrol/calib.py`). One rule for every joint, gripper included:
+
+    q_model = sign * (counts - zero) * 2*pi/4096 + offset
+
+Defaults come from the LeRobot file (`~/.cache/huggingface/lerobot/calibration/robots/so_follower/khanh_follower.json`):
+zero = middle of the calibrated range (convention A), sign +1, and for the gripper zero =
+`range_min` (jaws closed) with offset -10 deg (the model's closed limit). Once the guided twin
+check has run, its measured values are saved to `~/.config/precisecontrol/twin_calibration.json`
+and used instead. Going back to counts is always clipped to the calibrated range minus 20 counts.
 
 ## Your controller
 
