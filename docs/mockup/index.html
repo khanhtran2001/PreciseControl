@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PreciseControl interface mockup</title>
+<meta name="claude:search" content="Interactive mockup of a robot arm jog pendant dashboard. A 3D arm shows the selected joint glowing with a rotation arrow, or an axis gizmo with locked axes in Cartesian modes, next to a mode banner, joint bars, tool position, gamepad mapping and an event log. Click modes, joints and locks to see how the screen changes. Similar to an industrial teach pendant or robot HMI.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f4f6,#0f1115);--panel:light-dark(#ffffff,#181b21);--line:light-dark(#e3e5ea,#2a2e37);
+--ink:light-dark(#14161a,#eceef2);--mute:light-dark(#646b78,#9aa1ad);--soft:light-dark(#eef0f4,#20242c);
+--acc:#1d2bd8;--accs:light-dark(#e6e8ff,#232a6b);--ok:#14905a;--bad:#d4322c;--warn:#b26b00;
+--x:#d63a3a;--y:#1f9d55;--z:#2f6fe0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.note{font-size:13px;color:var(--mute);padding:8px 20px;max-width:1400px;margin:auto}
+header{background:var(--panel);border-bottom:1px solid var(--line)}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 20px;max-width:1400px;margin:auto}
+.brand{font-weight:800;font-size:17px;margin-right:8px}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border-radius:999px;background:var(--soft);font-size:13px;font-weight:500}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--ok)}
+.chip.off .dot{background:var(--mute)}
+.estop{margin-left:auto;background:var(--bad);color:#fff;border:0;border-radius:10px;padding:10px 18px;font-weight:800;min-height:44px}
+.banner{display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px;padding:16px 20px;max-width:1400px;margin:auto}
+.mode{font-size:clamp(26px,3.4vw,40px);font-weight:800;line-height:1.05;letter-spacing:-.01em}
+.mode b{color:var(--acc)}
+.why{font-size:16px;font-weight:600;padding:8px 14px;border-radius:10px;background:var(--accs);color:var(--acc)}
+.why.idle{background:light-dark(#fff3dc,#3a2b10);color:var(--warn)}
+.why.hold{background:light-dark(#fde7e6,#3d1717);color:var(--bad)}
+.badges{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.badge{font-size:13px;font-weight:600;padding:5px 10px;border:1px solid var(--line);border-radius:8px}
+main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;padding:16px 20px;max-width:1400px;margin:auto}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+h2{font-size:14px;margin:0 0 10px;font-weight:700}
+.view{position:relative;padding:0;overflow:hidden;height:min(62vh,560px);min-height:360px}
+#c{width:100%;height:100%;display:block}
+.lbl{position:absolute;transform:translate(-50%,-130%);pointer-events:none;font-size:13px;font-weight:700;padding:3px 8px;border-radius:6px;white-space:nowrap;background:var(--acc);color:#fff;box-shadow:0 2px 8px #0003}
+.lbl.ax{background:none;box-shadow:none;transform:translate(-50%,-50%);font-size:14px;padding:0;text-shadow:0 0 3px var(--panel),0 0 3px var(--panel)}
+.legend{position:absolute;left:12px;bottom:10px;font-size:12.5px;color:var(--mute);display:flex;gap:14px;flex-wrap:wrap;background:color-mix(in srgb,var(--panel) 80%,transparent);padding:5px 9px;border-radius:8px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.try{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-top:14px}
+.seg{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:none;padding:9px 12px;min-height:40px;font-size:13.5px;font-weight:600}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+.try label{font-size:13px;color:var(--mute);font-weight:600}
+.side{display:grid;gap:16px;align-content:start}
+.row{display:grid;grid-template-columns:7.2em minmax(0,1fr) 4.2em;gap:10px;align-items:center;padding:6px 8px;border-radius:8px;font-size:14px}
+.row.sel{background:var(--accs)}
+.row.sel .nm{color:var(--acc);font-weight:700}
+.row .v{text-align:right;font-weight:600}
+.bar{position:relative;height:10px;border-radius:5px;background:var(--soft)}
+.bar .m{position:absolute;top:-3px;width:4px;height:16px;border-radius:2px;background:var(--ink);transform:translateX(-50%)}
+.bar .t{position:absolute;top:-3px;width:10px;height:16px;border-radius:3px;border:2px solid var(--acc);transform:translateX(-50%)}
+.bar .z{position:absolute;top:0;bottom:0;width:1px;background:var(--mute)}
+.xyz{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.xyz div{background:var(--soft);border-radius:10px;padding:8px 10px}
+.xyz span{font-size:12.5px;color:var(--mute);display:block}
+.xyz b{font-size:20px}
+.xyz .lk{opacity:.45}
+.pad{display:grid;gap:4px;font-size:14px}
+.pad div{display:flex;gap:10px;align-items:center;padding:5px 6px;border-radius:7px}
+.pad kbd{font:700 12.5px Inter,sans-serif;min-width:4.6em;text-align:center;padding:4px 6px;border-radius:6px;border:1px solid var(--line);background:var(--soft)}
+.pad .on kbd{background:var(--acc);color:#fff;border-color:var(--acc)}
+.ev{font-size:13.5px;display:grid;gap:4px;max-height:150px;overflow:auto}
+.ev div{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:8px}
+.ev time{color:var(--mute)}
+.health{display:flex;gap:16px;flex-wrap:wrap;font-size:13.5px;color:var(--mute)}
+.health b{color:var(--ink)}
+</style>
+</head>
+<body>
+<header>
+ <div class="top">
+  <span class="brand">PreciseControl</span>
+  <span class="chip"><span class="dot"></span>Arm connected · ttyACM0 · 100 Hz</span>
+  <span class="chip" id="torque"><span class="dot"></span>Torque on · limit 50 %</span>
+  <span class="chip"><span class="dot"></span>Pad · USB Gamepad</span>
+  <span class="chip" id="dead"><span class="dot"></span>R1 held</span>
+  <button class="estop" id="estop">E-STOP</button>
+ </div>
+ <div class="banner">
+  <div class="mode" id="mode"></div>
+  <div class="why" id="why"></div>
+  <div class="badges" id="badges"></div>
+ </div>
+</header>
+<p class="note">Design mockup with sample values. Click the buttons under the 3D view to see how each mode looks. Drag to orbit.</p>
+<main>
+ <section>
+  <div class="card view">
+   <canvas id="c"></canvas>
+   <div id="labels"></div>
+   <div class="legend"><span><i style="background:#9aa0ab"></i>measured arm</span><span><i style="background:#1d2bd833;border:1px solid #1d2bd8"></i>target (ghost)</span><span><i style="background:var(--acc)"></i>what you control</span></div>
+  </div>
+  <div class="try">
+   <label>Mode</label><div class="seg" id="modes"></div>
+   <label>Joint</label><div class="seg" id="joints"></div>
+   <label>Lock</label><div class="seg" id="locks"></div>
+   <label>Deadman</label><div class="seg" id="r1"></div>
+  </div>
+ </section>
+ <aside class="side">
+  <div class="card"><h2>Joints (measured | target)</h2><div id="jl"></div></div>
+  <div class="card"><h2>Tool point, base frame</h2><div class="xyz" id="xyz"></div></div>
+  <div class="card"><h2>Pad in this mode</h2><div class="pad" id="pad"></div></div>
+  <div class="card"><h2>Twin</h2><div class="health"><span>Lag <b>9 ms</b></span><span>Max error <b>0.6°</b></span><span>Calibration <b>khanh_follower</b></span><span>Check <b>passed today</b></span></div></div>
+  <div class="card"><h2>Events</h2><div class="ev" id="ev"></div></div>
+ </aside>
+</main>
+<script type="importmap">{"imports":{"three":"../../precisecontrol/web/vendor/three.module.min.js","three/addons/controls/OrbitControls.js":"../../precisecontrol/web/vendor/OrbitControls.js"}}</script>
+<script type="module">
+import * as THREE from "three";
+import {OrbitControls} from "three/addons/controls/OrbitControls.js";
+{
+const J=[
+ {k:"J1",n:"Shoulder pan",ax:"z",lo:-110,hi:110},
+ {k:"J2",n:"Shoulder lift",ax:"y",lo:-100,hi:100},
+ {k:"J3",n:"Elbow flex",ax:"y",lo:-97,hi:97},
+ {k:"J4",n:"Wrist flex",ax:"y",lo:-95,hi:95},
+ {k:"J5",n:"Wrist roll",ax:"x",lo:-157,hi:157},
+ {k:"J6",n:"Gripper",ax:"z",lo:-10,hi:100}];
+const MODES=[["joint","Joint"],["base","Cartesian base"],["tool","Cartesian tool"],["hold","Position lock"]];
+const LOCKS=[["free","Free"],["z","Z only"],["xy","XY plane"]];
+const S={mode:"joint",j:2,lock:"z",r1:true,estop:false,t:0};
+const base=[10,25,-35,40,0,20];
+const q=[...base],tq=[...base];
+const $=i=>document.getElementById(i);
+const css=getComputedStyle(document.documentElement);
+
+// scene
+const cv=$("c"),R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+R.setPixelRatio(Math.min(2,devicePixelRatio));
+const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(38,1,.01,10);
+cam.up.set(0,0,1);cam.position.set(.42,-.46,.34);
+const oc=new OrbitControls(cam,cv);oc.target.set(.1,0,.12);oc.enableDamping=true;oc.update();
+sc.add(new THREE.HemisphereLight(0xffffff,0x8890a0,1.5));
+const dl=new THREE.DirectionalLight(0xffffff,1.6);dl.position.set(.5,-.4,1);sc.add(dl);
+const grid=new THREE.GridHelper(.6,12,0xb8bdc7,0xd6d9df);grid.rotation.x=Math.PI/2;sc.add(grid);
+const A=new THREE.Color("#1d2bd8");
+const box=(m,l,w,h,x,y,z)=>{const g=new THREE.Mesh(new THREE.BoxGeometry(l,w,h),m);g.position.set(x,y,z);return g};
+const cyl=(m,r,h,x,y,z,axis)=>{const g=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,28),m);g.position.set(x,y,z);if(axis=="z")g.rotation.x=Math.PI/2;if(axis=="x")g.rotation.z=Math.PI/2;return g};
+
+function arm(ghost){
+ const mat=()=>ghost?new THREE.MeshBasicMaterial({color:A,transparent:true,opacity:.13,depthWrite:false}):new THREE.MeshStandardMaterial({color:0xd8dbe1,roughness:.55,metalness:.05});
+ const dark=()=>ghost?mat():new THREE.MeshStandardMaterial({color:0x3a3f48,roughness:.6});
+ const root=new THREE.Group(),links=[],pivots=[];
+ root.add(cyl(dark(),.05,.04,0,0,.02,"z"));
+ const p=[];
+ p[0]=new THREE.Group();p[0].position.z=.045;root.add(p[0]);
+ let m=mat();links[0]=m;p[0].add(cyl(m,.035,.03,0,0,.015,"z"),box(m,.05,.06,.035,0,0,.045));
+ p[1]=new THREE.Group();p[1].position.z=.05;p[0].add(p[1]);
+ m=mat();links[1]=m;p[1].add(box(m,.034,.04,.116,0,0,.058),cyl(dark(),.02,.05,0,0,0,"y"));
+ p[2]=new THREE.Group();p[2].position.z=.116;p[1].add(p[2]);
+ m=mat();links[2]=m;p[2].add(box(m,.135,.034,.03,.0675,0,0),cyl(dark(),.019,.046,0,0,0,"y"));
+ p[3]=new THREE.Group();p[3].position.x=.135;p[2].add(p[3]);
+ m=mat();links[3]=m;p[3].add(box(m,.045,.032,.03,.0225,0,0),cyl(dark(),.017,.042,0,0,0,"y"));
+ p[4]=new THREE.Group();p[4].position.x=.045;p[3].add(p[4]);
+ m=mat();links[4]=m;p[4].add(cyl(m,.018,.016,.008,0,0,"x"),box(m,.05,.03,.026,.04,0,-.002),box(m,.055,.012,.008,.09,0,-.012));
+ p[5]=new THREE.Group();p[5].position.set(.06,0,.012);p[4].add(p[5]);
+ m=mat();links[5]=m;p[5].add(box(m,.05,.012,.008,.025,0,0));
+ const tool=new THREE.Object3D();tool.position.set(.1,0,0);p[4].add(tool);
+ sc.add(root);return {p,links,tool};
+}
+const real=arm(false),ghost=arm(true);
+
+// rotation arrow
+function arrow(){
+ const g=new THREE.Group(),m=new THREE.MeshBasicMaterial({color:A});
+ const t=new THREE.Mesh(new THREE.TorusGeometry(.04,.0025,8,48,Math.PI*1.4),m);g.add(t);
+ const c=new THREE.Mesh(new THREE.ConeGeometry(.008,.02,16),m);
+ const a=Math.PI*1.4;c.position.set(.04*Math.cos(a),.04*Math.sin(a),0);c.rotation.z=a;g.add(c);
+ return g;
+}
+const rot=arrow();sc.add(rot);
+// gizmo
+const giz=new THREE.Group();sc.add(giz);
+const AX={x:[new THREE.Vector3(1,0,0),"#d63a3a"],y:[new THREE.Vector3(0,1,0),"#1f9d55"],z:[new THREE.Vector3(0,0,1),"#2f6fe0"]};
+const arrows={};
+for(const k in AX){const h=new THREE.ArrowHelper(AX[k][0],new THREE.Vector3(),.08,AX[k][1],.022,.013);h.line.material.linewidth=3;
+ const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.003,.003,.062,10),new THREE.MeshBasicMaterial({color:AX[k][1]}));
+ shaft.position.copy(AX[k][0]).multiplyScalar(.031);shaft.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),AX[k][0]);
+ const n=new THREE.Group();n.add(h,shaft);giz.add(n);arrows[k]={n,h,shaft,neg:null};
+}
+const plane=new THREE.Mesh(new THREE.PlaneGeometry(.14,.14),new THREE.MeshBasicMaterial({color:0x1f9d55,transparent:true,opacity:.14,side:THREE.DoubleSide,depthWrite:false}));giz.add(plane);
+const ring=new THREE.Mesh(new THREE.TorusGeometry(.03,.003,8,48),new THREE.MeshBasicMaterial({color:0xd4322c}));sc.add(ring);
+const tipDot=new THREE.Mesh(new THREE.SphereGeometry(.006,16,12),new THREE.MeshBasicMaterial({color:A}));sc.add(tipDot);
+
+// labels
+const L={};
+for(const id of ["j","x","y","z","t"]){const d=document.createElement("div");d.className="lbl"+("xyz".includes(id)?" ax":"");$("labels").append(d);L[id]=d}
+function place(d,v,show){if(!show){d.style.display="none";return}
+ const p=v.clone().project(cam);d.style.display="";d.style.left=(p.x+1)/2*cv.clientWidth+"px";d.style.top=(1-p.y)/2*cv.clientHeight+"px"}
+
+// UI
+const seg=(id,items,key)=>{$(id).innerHTML=items.map(([v,t])=>`<button data-v="${v}">${t}</button>`).join("");
+ $(id).onclick=e=>{const b=e.target.closest("button");if(!b)return;S[key]=key=="j"?+b.dataset.v:key=="r1"?b.dataset.v=="1":b.dataset.v;ui()}};
+seg("modes",MODES,"mode");seg("joints",J.map((j,i)=>[i,j.k]),"j");seg("locks",LOCKS,"lock");seg("r1",[["1","Held"],["0","Released"]],"r1");
+$("estop").onclick=()=>{S.estop=!S.estop;log(S.estop?"E-STOP pressed (interface)":"E-STOP cleared, target re-synced to measured pose");ui()};
+const EV=[["10:38:02","Arm connected on ttyACM0, calibration khanh_follower"],["10:38:05","Twin check passed (6/6 joints within 2°)"],["10:39:40","Armed, torque limit 50 %"],["10:40:12","Teach point P1 saved"]];
+function log(t){const d=new Date();EV.unshift([d.toTimeString().slice(0,8),t]);drawEv()}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+function drawEv(){$("ev").innerHTML=EV.slice(0,8).map(([a,b])=>`<div><time>${a}</time><span>${esc(b)}</span></div>`).join("")}
+drawEv();
+
+function moving(){return S.r1&&!S.estop&&S.mode!="hold"}
+function ui(){
+ for(const[id,key,f] of [["modes","mode",v=>v],["joints","j",v=>+v],["locks","lock",v=>v],["r1","r1",v=>v=="1"]])
+  for(const b of $(id).children)b.setAttribute("aria-pressed",f(b.dataset.v)===S[key]);
+ $("joints").style.opacity=S.mode=="joint"?1:.4;$("locks").style.opacity=S.mode=="base"||S.mode=="tool"?1:.4;
+ const j=J[S.j],lk=LOCKS.find(l=>l[0]==S.lock)[1];
+ $("mode").innerHTML=S.mode=="joint"?`Joint mode · <b>${j.k} ${j.n}</b>`:S.mode=="hold"?`Position lock · <b>holding</b>`:`Cartesian ${S.mode} · <b>${lk}</b>`;
+ const w=$("why");
+ if(S.estop){w.className="why hold";w.textContent="E-STOP: press E-STOP again to clear"}
+ else if(S.mode=="hold"){w.className="why hold";w.textContent="Arm frozen, gripper still works"}
+ else if(!S.r1){w.className="why idle";w.textContent="Idle: hold R1 to move"}
+ else{w.className="why";w.textContent=S.mode=="joint"?"Moving: left stick up = + rotation":S.lock=="z"?"Moving: left stick up/down = Z only":S.lock=="xy"?"Moving: left stick = X/Y, Z held":"Moving: sticks = X, Y, Z"}
+ $("badges").innerHTML=[S.mode=="joint"?"Frame: joints":S.mode=="tool"?"Frame: tool":"Frame: base","Speed: fine 10 %","Step: off","Armed"].map(t=>`<span class="badge">${t}</span>`).join("");
+ $("dead").className="chip"+(S.r1?"":" off");$("dead").lastChild.textContent=S.r1?"R1 held":"R1 released";
+ const P=S.mode=="joint"?[["L1 / R1 tap","previous / next joint",0],["Left stick ↕","move "+j.k,1],["R1 hold","deadman: allow motion",1],["1 2 3 4","speed: coarse · fine · ultra · step",0],["SELECT","E-STOP",0],["L2","switch to Cartesian",0]]
+  :S.mode=="hold"?[["Button 2","release position lock",0],["R2","gripper open / close",0],["SELECT","E-STOP",0]]
+  :[["Left stick","X / Y"+(S.lock=="z"?" (locked)":""),S.lock!="z"],["Right stick ↕","Z"+(S.lock=="xy"?" (locked)":""),S.lock!="xy"],["L1","next lock: free · Z only · XY plane",0],["R1 hold","deadman: allow motion",1],["START","save teach point",0],["SELECT","E-STOP",0]];
+ $("pad").innerHTML=P.map(([k,t,on])=>`<div class="${on&&moving()?"on":""}"><kbd>${k}</kbd><span>${t}</span></div>`).join("");
+}
+ui();
+
+const v=new THREE.Vector3();
+function frame(dt){
+ if(moving()){S.t+=dt;const s=Math.sin(S.t*.9);
+  if(S.mode=="joint"){tq[S.j]=base[S.j]+28*s}
+  else{const zs=S.lock=="xy"?0:s,xs=S.lock=="z"?0:Math.cos(S.t*.7);
+   tq[0]=base[0]+(S.lock=="z"?0:14*xs);tq[1]=base[1]+5*zs-4*xs*(S.lock!="z");tq[2]=base[2]+8*zs;tq[3]=base[3]-13*zs}}
+ for(let i=0;i<6;i++){q[i]+=(tq[i]-q[i])*Math.min(1,dt*5)}
+ const set=(a,qq)=>qq.forEach((d,i)=>{const r=d*Math.PI/180;
+  if(i==0)a.p[0].rotation.z=r;else if(i<4)a.p[i].rotation.y=r;else if(i==4)a.p[4].rotation.x=r;else a.p[5].rotation.y=-r*.6});
+ set(real,q);set(ghost,tq);
+ real.p[0].updateWorldMatrix(true,true);ghost.p[0].updateWorldMatrix(true,true);
+ // highlight
+ const jm=S.mode=="joint";
+ real.links.forEach((m,i)=>{m.color.set(jm&&i==S.j?"#1d2bd8":"#d8dbe1");m.emissive?.set(jm&&i==S.j?"#0a1270":"#000")});
+ ghost.p[0].parent.visible=true;
+ rot.visible=jm;
+ if(jm){const p=real.p[S.j];p.getWorldPosition(rot.position);p.getWorldQuaternion(rot.quaternion);
+  const ax=J[S.j].ax;if(ax=="y")rot.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),Math.PI/2));
+  if(ax=="x")rot.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI/2));
+  if(S.j==5){real.p[5].getWorldPosition(rot.position)}
+  rot.scale.setScalar(S.j==0?1.4:1)}
+ const cart=S.mode=="base"||S.mode=="tool";giz.visible=cart;
+ real.tool.getWorldPosition(v);giz.position.copy(v);tipDot.position.copy(v);
+ if(S.mode=="tool")real.tool.getWorldQuaternion(giz.quaternion);else giz.quaternion.identity();
+ for(const k in arrows){const lock=cart&&(S.lock=="z"&&k!="z"||S.lock=="xy"&&k=="z");
+  const c=lock?"#b9bec8":AX[k][1];arrows[k].h.setColor(c);arrows[k].shaft.material.color.set(c)}
+ plane.visible=cart&&S.lock=="xy";
+ ring.visible=S.mode=="hold"||S.estop;ring.position.copy(v);ring.material.color.set(S.estop?"#d4322c":"#b26b00");
+ ring.quaternion.copy(cam.quaternion);
+ // labels
+ const j=J[S.j];
+ if(jm){const p=new THREE.Vector3();real.p[S.j==5?5:S.j].getWorldPosition(p);p.z+=.05;L.j.textContent=`${j.k} ${j.n}  ${q[S.j].toFixed(1)}°`;place(L.j,p,true)}else place(L.j,v,false);
+ for(const k of "xyz"){const lock=S.lock=="z"&&k!="z"||S.lock=="xy"&&k=="z";const p=AX[k][0].clone().multiplyScalar(.1).applyQuaternion(giz.quaternion).add(v);
+  L[k].textContent=(S.mode=="tool"?k.toUpperCase()+"t":k.toUpperCase())+(lock?" 🔒":"");L[k].style.color=lock?"var(--mute)":AX[k][1];place(L[k],p,cart)}
+ L.t.textContent=S.estop?"E-STOP":"HOLD";L.t.style.background=S.estop?"#d4322c":"#b26b00";place(L.t,v.clone().add(new THREE.Vector3(0,0,.045)),S.mode=="hold"||S.estop);
+ // panels
+ $("jl").innerHTML=J.map((jj,i)=>{const f=x=>((x-jj.lo)/(jj.hi-jj.lo)*100).toFixed(1)+"%";
+  return `<div class="row${jm&&i==S.j?" sel":""}"><span class="nm">${jj.k} ${jj.n}</span><div class="bar"><span class="z" style="left:${f(0)}"></span><span class="t" style="left:${f(tq[i])}"></span><span class="m" style="left:${f(q[i])}"></span></div><span class="v">${q[i].toFixed(1)}°</span></div>`}).join("");
+ const pitch=-(q[1]+q[2]+q[3]);
+ const lockd=k=>cart&&(S.lock=="z"&&k!="z"||S.lock=="xy"&&k=="z");
+ $("xyz").innerHTML=[["X","x",v.x*1000],["Y","y",v.y*1000],["Z","z",v.z*1000]].map(([a,k,n])=>`<div class="${lockd(k)?"lk":""}"><span>${a} mm${lockd(k)?" · locked":""}</span><b>${n.toFixed(1)}</b></div>`).join("")+`<div><span>Pitch</span><b>${pitch.toFixed(1)}°</b></div>`;
+}
+function size(){const w=cv.clientWidth,h=cv.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+const ro=new ResizeObserver(size);ro.observe(cv);size();
+let last=performance.now(),acc=0;
+const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;if(!still||S.t==0)frame(dt);oc.update();R.render(sc,cam);acc+=dt;requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+window.__S=S;window.__ui=ui;
+}
+</script>
+</body>
+</html>
