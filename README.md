@@ -52,6 +52,16 @@ zero = middle of the calibrated range (convention A), sign +1, and for the gripp
 check has run, its measured values are saved to `~/.config/precisecontrol/twin_calibration.json`
 and used instead. Going back to counts is always clipped to the calibrated range minus 20 counts.
 
+**Servo bus** (`precisecontrol/robot.py`). `--port auto` (the default) finds the arm's serial
+port: the only entry in `/dev/serial/by-id/`, else `/dev/ttyACM*` / `/dev/ttyUSB*`. With no port
+or several ports it stops with a message saying what to do. Read-only helpers: `ping_all()`
+(servos that don't answer), `read_torque_enabled()`, `read_counts()` (returns None instead of
+raising when the USB cable is pulled). Check your port:
+
+```bash
+python -c "from precisecontrol.robot import find_port; print(find_port())"
+```
+
 ## Your controller
 
 Xbox, PlayStation and Switch Pro pads work as they are. Generic USB pads (the PS2-style ones with

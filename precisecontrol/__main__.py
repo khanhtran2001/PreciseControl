@@ -142,7 +142,7 @@ def add_args(p):
     p.add_argument("--real", choices=["off", "mirror", "armed"], default="off",
                    help="off: simulation only. mirror: read the real arm, twin follows it (read-only). "
                         "armed: the gamepad drives the real arm")
-    p.add_argument("--port", default="/dev/ttyACM0")
+    p.add_argument("--port", default="auto")
     p.add_argument("--calib", default=CAL_PATH, help="LeRobot calibration json of the follower")
     p.add_argument("--zero", choices=["A", "B"], default="A",
                    help="servo zero: A = middle of calibrated range (default), B = 2047")
