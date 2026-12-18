@@ -200,3 +200,27 @@ class TestControllerReal(unittest.TestCase):
         self.assertEqual(self.arm.writes, 0)
         np.testing.assert_allclose(ctl.sim.q(), ctl.measured, atol=1e-6)
         self.assertAlmostEqual(ctl.measured[2], 0.3 + 300 * 2 * np.pi / 4095, delta=2e-3)
+
+
+@needs_model
+class TestHandoffHook(TestControllerReal):
+    def test_external_drives_until_failure_then_gamepad_has_it(self):
+        ctl = self.make()
+        q_ext = ctl.measured.copy()
+        q_ext[0] += 0.05
+        ctl.set_external(q_ext)
+        self.run_for(pad(), 0.5)
+        self.assertAlmostEqual(ctl.measured[0], q_ext[0], delta=3e-3)
+        ctl.handoff("contact monitor fired")
+        self.assertEqual(ctl.source, "gamepad")
+        g = ctl.bridge.goal.copy()
+        self.run_for(pad(), 0.3)  # nobody touches the pad: the arm holds
+        np.testing.assert_allclose(ctl.bridge.goal, g, atol=1e-9)
+        self.run_for(pad(ly=1.0, rb=True), 0.5)
+        self.assertGreater(ctl.measured[1], g[1] + 0.02)
+
+    def test_pressing_deadman_takes_over_from_external(self):
+        ctl = self.make()
+        ctl.set_external(ctl.measured + 0.02)
+        self.run_for(pad(rb=True), 0.05)
+        self.assertEqual(ctl.source, "gamepad")

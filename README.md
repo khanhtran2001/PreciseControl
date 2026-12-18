@@ -20,6 +20,7 @@ Uses the venv and MuJoCo model already in `~/Projects/SO_ARM101_Simu` (mujoco, p
 ```bash
 cd ~/Projects/Precise_Control
 PY=~/Projects/SO_ARM101_Simu/.venv/bin/python
+$PY -m precisecontrol.gamepad --learn  # 0. generic USB pad? map it once (see below)
 $PY -m precisecontrol.gamepad        # 1. check your controller: sticks and buttons print live
 $PY -m precisecontrol                # 2. jog the simulated arm with the controller
 $PY -m precisecontrol --demo         #    no controller? scripted inputs
@@ -59,6 +60,13 @@ tool to go, the orange dot is where the real tool is.
   and re-syncs to the real pose. The gripper is exempt, because it's meant to stall on an object.
 - a lost USB link (20 failed reads in a row) stops the run
 
+## Extension hook: failure detector -> gamepad handoff
+
+Not wired to anything yet. `Controller.set_external(q)` lets another source (teleop, a policy)
+drive the target, and `Controller.handoff(reason)` is what a runtime failure detector calls: the
+external source stops, the arm holds where it is, and the gamepad has control. Pressing RB also takes
+over at any time. The `source` column of the run log says who was driving each tick.
+
 ## Run log
 
 Every run writes `logs/<time>_<sim|mirror|armed>.csv`, one row per 10 ms tick: jog mode, speed,
@@ -68,6 +76,23 @@ and the commanded tool point (m, rad). It's meant as input for the failure-detec
 operator's intent next to what the arm did. `--no-log` turns it off.
 
 Another model path: `--model path/to/scene.xml` or `PRECISE_MODEL=...`.
+
+## Your controller
+
+Xbox, PlayStation and Switch Pro pads work as they are. Generic USB pads (the PS2-style ones with
+buttons 1-4, SELECT, START and an ANALOG switch) report their buttons as plain numbers, so map yours once:
+
+1. Turn **ANALOG on** (LED lit). Without it the sticks act like a D-pad.
+2. `$PY -m precisecontrol.gamepad --learn` and follow the prompts: press R1, L1, R2, L2, the four
+   face buttons, SELECT, START, the D-pad, then push each stick up and right. Wait 10 s to skip one.
+3. `$PY -m precisecontrol.gamepad` shows what the program reads. Pushing a stick up should give a
+   positive number, and R1 should show `rb`.
+
+The mapping is saved in `~/.config/precisecontrol/pad.json` and used from then on.
+
+On the PS2-style pad: **R1 = deadman**, 1 (top) = Y, 2 (right) = B, 3 (bottom) = A, 4 (left) = X,
+L1 = LB, R2/L2 = RT/LT, SELECT = Back (E-STOP), START = Start. Its L2/R2 are on/off buttons, so the
+gripper speed follows the speed preset (coarse 86 deg/s, fine 34, ultra-fine and step 10).
 
 ## Controls
 

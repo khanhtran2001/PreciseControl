@@ -119,7 +119,7 @@ class Jogger:
 
         new = self.target.copy()
         # gripper works even with position lock on: you usually lock the arm to grasp
-        new[5] += (pad.rt - pad.lt) * GRIPPER_SPEED * dt
+        new[5] += (pad.rt - pad.lt) * GRIPPER_SPEED * SPEEDS[self.speed]["grip"] * dt
         if not self.position_lock:
             if self.mode == JOINT_MODE:
                 new = self._jog_joint(pad, dt, new, flicks, pressed)

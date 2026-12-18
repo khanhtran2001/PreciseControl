@@ -33,10 +33,10 @@ class RunLog:
                         + [f"meas_{j}" for j in JOINTS] + ["tcp_x", "tcp_y", "tcp_z", "tcp_pitch"])
         self.n = 0
 
-    def row(self, t, st, target, goal, meas, tcp, event=""):
+    def row(self, t, st, target, goal, meas, tcp, event="", source="gamepad"):
         nan6 = [np.nan] * 6
         f = lambda v: nan6 if v is None else [f"{x:.6f}" for x in v]
-        self.w.writerow([f"{t:.4f}", "gamepad", st.mode, st.speed, st.lock, int(st.deadman),
+        self.w.writerow([f"{t:.4f}", source, st.mode, st.speed, st.lock, int(st.deadman),
                          int(st.position_lock), int(st.estop), int(st.at_limit), event]
                         + f(target) + f(goal) + f(meas) + (f(tcp) if tcp is not None else [np.nan] * 4))
         self.n += 1
@@ -59,6 +59,10 @@ class Controller:
         self._was_estop = False
         self.pad_name = getattr(pad, "name", "?")
         self.pad_connected = True
+        # Extension hook (not used yet): another controller (teleop, a policy) can drive the
+        # target, and a failure detector can hand control back to the gamepad. See handoff().
+        self.source = "gamepad"
+        self.external_target = None
 
     def event(self, text):
         t = self.clock() - self.t0
@@ -66,6 +70,25 @@ class Controller:
         self.events = self.events[-50:]
         print(f"[{t:7.2f}] {text}")
         return text
+
+    # --- extension hook: failure detector -> gamepad handoff ---------------------------------
+    def set_external(self, q):
+        """Let an external source (teleop, a learned policy) drive the arm. q: (6,) rad target.
+        The gamepad keeps its E-STOP. Pressing RB takes over at once."""
+        self.source = "external"
+        self.external_target = np.asarray(q, float)
+
+    def handoff(self, reason):
+        """Called by a runtime failure detector: stop the external source, hold where the arm is,
+        and give control to the gamepad in Cartesian, fine speed, ready for a precise recovery."""
+        self.source = "gamepad"
+        self.external_target = None
+        if self.measured is not None:
+            self.jog.sync_to(self.measured)
+        if self.bridge is not None:
+            self.bridge.hold()
+        self.jog.message = f"HANDOFF: {reason}. You have control"
+        return self.event(f"HANDOFF to gamepad: {reason}")
 
     def start(self):
         if self.bridge is None:
@@ -87,6 +110,13 @@ class Controller:
 
         if self.mode == "sim":
             target = jog.update(pad, dt)
+            if self.source == "external":
+                if jog.status().deadman:
+                    self.source, self.external_target = "gamepad", None
+                    ev = self.event("Gamepad took over")
+                elif self.external_target is not None and not jog.estop:
+                    jog.sync_to(self.external_target)
+                    target = jog.target.copy()
             self.sim.set_target(target)
             self.sim.step(dt)
             self.measured = self.sim.q()
@@ -101,6 +131,15 @@ class Controller:
             else:
                 target = jog.update(pad, dt)
                 st = jog.status()
+                if self.source == "external":
+                    if st.deadman:
+                        self.source, self.external_target = "gamepad", None
+                        jog.sync_to(self.measured)
+                        target = jog.target.copy()
+                        ev = self.event("Gamepad took over")
+                    elif self.external_target is not None and not st.estop:
+                        jog.sync_to(self.external_target)
+                        target = jog.target.copy()
                 if self._was_estop and not st.estop:
                     jog.sync_to(self.measured)  # restart from where the arm really is
                     target = jog.target.copy()
@@ -109,7 +148,7 @@ class Controller:
                     self.bridge.hold()
                     ev = self.event("E-STOP")
                 self._was_estop = st.estop
-                if not st.deadman and self.bridge.goal is not None:
+                if not st.deadman and self.source == "gamepad" and self.bridge.goal is not None:
                     # releasing the deadman stops the arm now, not when the goal catches up
                     jog.sync_to(self.bridge.goal)
                     target = jog.target.copy()
@@ -124,7 +163,7 @@ class Controller:
 
         if self.log is not None:
             self.log.row(self.clock() - self.t0, jog.status(), target, self.goal, self.measured,
-                         jog.tcp(), ev)
+                         jog.tcp(), ev, source=self.source)
 
     def stop(self, release=False):
         if self.bridge is not None:
@@ -144,6 +183,7 @@ class Controller:
         return {
             "t": self.clock() - self.t0,
             "source": self.mode,
+            "control": self.source,
             "pad": {"name": self.pad_name, "connected": self.pad_connected},
             "jog": st.__dict__,
             "locks": [name for name, _ in LOCKS],

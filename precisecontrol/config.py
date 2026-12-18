@@ -13,15 +13,16 @@ DEFAULT_MODEL = os.environ.get(
 # Speed presets, like the speed override on an industrial pendant.
 # joint: rad/s at full stick, cart: m/s at full stick, rot: rad/s for wrist in Cartesian mode.
 SPEEDS = [
-    {"name": "coarse", "joint": 0.60, "cart": 0.060, "rot": 0.80},
-    {"name": "fine", "joint": 0.15, "cart": 0.010, "rot": 0.20},
-    {"name": "ultra-fine", "joint": 0.03, "cart": 0.002, "rot": 0.05},
+    {"name": "coarse", "grip": 1.0, "joint": 0.60, "cart": 0.060, "rot": 0.80},
+    {"name": "fine", "grip": 0.4, "joint": 0.15, "cart": 0.010, "rot": 0.20},
+    {"name": "ultra-fine", "grip": 0.12, "joint": 0.03, "cart": 0.002, "rot": 0.05},
     # incremental: one flick of a stick = one fixed step, then stop
-    {"name": "step", "step": True, "joint": 0.0, "cart": 0.0, "rot": 0.0,
+    {"name": "step", "step": True, "grip": 0.12, "joint": 0.0, "cart": 0.0, "rot": 0.0,
      "joint_step": 0.008727, "cart_step": 0.001, "rot_step": 0.008727},  # 0.5 deg, 1 mm, 0.5 deg
 ]
 DEFAULT_SPEED = 1  # start in "fine": safer than coarse, still useful
 
-GRIPPER_SPEED = 1.5  # rad/s at full trigger
+GRIPPER_SPEED = 1.5  # rad/s at full trigger, times the preset's "grip" factor
+# (cheap pads have on/off L2/R2, so the preset is what makes the gripper fine)
 DEADZONE = 0.12      # stick deadzone (fraction of full scale)
 CONTROL_HZ = 100
