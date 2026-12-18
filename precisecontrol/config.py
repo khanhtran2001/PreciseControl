@@ -16,6 +16,9 @@ SPEEDS = [
     {"name": "coarse", "joint": 0.60, "cart": 0.060, "rot": 0.80},
     {"name": "fine", "joint": 0.15, "cart": 0.010, "rot": 0.20},
     {"name": "ultra-fine", "joint": 0.03, "cart": 0.002, "rot": 0.05},
+    # incremental: one flick of a stick = one fixed step, then stop
+    {"name": "step", "step": True, "joint": 0.0, "cart": 0.0, "rot": 0.0,
+     "joint_step": 0.008727, "cart_step": 0.001, "rot_step": 0.008727},  # 0.5 deg, 1 mm, 0.5 deg
 ]
 DEFAULT_SPEED = 1  # start in "fine": safer than coarse, still useful
 
