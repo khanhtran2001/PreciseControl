@@ -62,6 +62,13 @@ raising when the USB cable is pulled). Check your port:
 python -c "from precisecontrol.robot import find_port; print(find_port())"
 ```
 
+**Connection** (`precisecontrol/connection.py`). States `DISCONNECTED`, `CONNECTED`, `LOST`,
+each with a one-line reason (no port, "servo power on?", servos [3] missing, torque ON so the arm
+can't be moved by hand, ...). 20 failed reads in a row -> `LOST` ("USB unplugged" or "no answer,
+power off?"); it retries every second and goes back to `CONNECTED` by itself, no restart.
+Ctrl+Z is refused (a suspended program can't watch the arm); Ctrl+C, SIGTERM and SIGHUP exit
+cleanly. The only write is torque OFF, and only after you confirm.
+
 ## Your controller
 
 Xbox, PlayStation and Switch Pro pads work as they are. Generic USB pads (the PS2-style ones with
