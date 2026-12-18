@@ -13,83 +13,27 @@ moving straight up by 2 mm, along a single axis, or holding position while you c
 | 3 | Real SO-ARM101 mirrored live with the simulation (mirror check, armed jog, safety, run log) | done |
 | 4 | Control dashboard (3D twin, mode, selected joint, axis locks, angles, events) | done |
 
-## Run
-
-Uses the venv and MuJoCo model already in `~/Projects/SO_ARM101_Simu` (mujoco, pygame).
+## Setup (once)
 
 ```bash
 cd ~/Projects/Precise_Control
-PY=~/Projects/SO_ARM101_Simu/.venv/bin/python
-$PY -m precisecontrol.gamepad --learn  # 0. generic USB pad? map it once (see below)
-$PY -m precisecontrol.gamepad        # 1. check your controller: sticks and buttons print live
-$PY -m precisecontrol                # 2. jog the simulated arm with the controller
-$PY -m precisecontrol --demo         #    no controller? scripted inputs
-$PY -m unittest discover -s tests -t .   # tests, no hardware needed
+bash setup_env.sh            # creates .venv (Python 3.12, uv if you have it) and installs everything
+source .venv/bin/activate    # then `python` below is this project's env
 ```
 
-## Dashboard
+Dependencies are in `pyproject.toml` (also `requirements.txt`): numpy, mujoco, pygame,
+feetech-servo-sdk. The SO101 MuJoCo model is read from `~/Projects/SO_ARM101_Simu/SO101/scene.xml`
+(change with `--model` or `PRECISE_MODEL`).
+
+## Run
 
 ```bash
-$PY -m precisecontrol --dashboard                 # then open http://localhost:8766
-$PY -m precisecontrol --real armed --dashboard
+python -m precisecontrol.gamepad --learn   # 0. generic USB pad? map it once (see below)
+python -m precisecontrol.gamepad           # 1. check your controller: sticks and buttons print live
+python -m precisecontrol                   # 2. jog the simulated arm with the controller
+python -m precisecontrol --demo            #    no controller? scripted inputs
+python -m unittest discover -s tests -t .  # tests, no hardware needed
 ```
-
-One page with the 3D twin (drag to orbit, scroll to zoom), a big state banner (ENABLED / IDLE /
-POSITION LOCKED / E-STOP), the mode and speed, **what you are controlling** (the selected joint, or the
-tool point), the X/Y/Z lock badges, the tool point (target vs real, mm), every joint as a bar between
-its limits (green line = target, orange dot = measured, the selected joint highlighted), the events
-and faults, and a cheat sheet of the controls. It is read-only and works offline (three.js is
-vendored). `--dashboard-host 0.0.0.0` makes it reachable from another computer on your network.
-
-![Dashboard](docs/img/dashboard.png)
-
-## The real arm
-
-Do these in order the first time.
-
-```bash
-# 1. Mirror (read-only, nothing is written to the servos). Move the arm by hand:
-#    the twin must move the same way. If a joint goes the wrong way or is offset, stop here.
-$PY -m precisecontrol --real mirror
-
-# 2. Armed: torque on, the arm holds where it is, then follows the gamepad.
-#    You type ARM to confirm. Start in JOINT mode, speed "fine", and small moves.
-$PY -m precisecontrol --real armed
-```
-
-Options: `--port /dev/ttyACM0`, `--calib <LeRobot follower json>` (default: `khanh_follower.json` in
-the LeRobot cache), `--zero A|B` (servo zero convention, see `so101lab/calib.py`; default A, which
-matches the new-calib model), `--release-on-exit` (torque off at the end; support the arm first).
-By default the arm keeps holding its pose when the program ends.
-
-In armed mode the twin shows the arm's **measured** pose. The green dot is where you asked the
-tool to go, the orange dot is where the real tool is.
-
-**Safety layer** (`precisecontrol/robot.py`), on top of the deadman and E-STOP:
-
-- the goal sent to the servos moves at most 60 deg/s per joint, whatever the jog asks
-- goals stay inside each servo's calibrated range, minus ~2 deg
-- the goal never leads the measured pose by more than 10 deg (30 deg for the gripper), so a blocked joint can't build up a big push
-- releasing RB stops the arm at once (the goal is frozen where it is)
-- **tracking watchdog**: a joint more than 8 deg behind its goal for 0.3 s (blocked, collision,
-  overload) stops the arm where it is, goes to E-STOP and logs a `FAULT tracking` event. Start clears it
-  and re-syncs to the real pose. The gripper is exempt, because it's meant to stall on an object.
-- a lost USB link (20 failed reads in a row) stops the run
-
-## Extension hook: failure detector -> gamepad handoff
-
-Not wired to anything yet. `Controller.set_external(q)` lets another source (teleop, a policy)
-drive the target, and `Controller.handoff(reason)` is what a runtime failure detector calls: the
-external source stops, the arm holds where it is, and the gamepad has control. Pressing RB also takes
-over at any time. The `source` column of the run log says who was driving each tick.
-
-## Run log
-
-Every run writes `logs/<time>_<sim|mirror|armed>.csv`, one row per 10 ms tick: jog mode, speed,
-axis lock, deadman, position lock, E-STOP, reach limit, events (faults, E-STOP), then the target
-the operator asked for, the goal sent to the servos and the measured pose for all 6 joints (rad),
-and the commanded tool point (m, rad). It's meant as input for the failure-detection work, with the
-operator's intent next to what the arm did. `--no-log` turns it off.
 
 Another model path: `--model path/to/scene.xml` or `PRECISE_MODEL=...`.
 
@@ -99,9 +43,9 @@ Xbox, PlayStation and Switch Pro pads work as they are. Generic USB pads (the PS
 buttons 1-4, SELECT, START and an ANALOG switch) report their buttons as plain numbers, so map yours once:
 
 1. Turn **ANALOG on** (LED lit). Without it the sticks act like a D-pad.
-2. `$PY -m precisecontrol.gamepad --learn` and follow the prompts: press R1, L1, R2, L2, the four
+2. `python -m precisecontrol.gamepad --learn` and follow the prompts: press R1, L1, R2, L2, the four
    face buttons, SELECT, START, the D-pad, then push each stick up and right. Wait 10 s to skip one.
-3. `$PY -m precisecontrol.gamepad` shows what the program reads. Pushing a stick up should give a
+3. `python -m precisecontrol.gamepad` shows what the program reads. Pushing a stick up should give a
    positive number, and R1 should show `rb`.
 
 The mapping is saved in `~/.config/precisecontrol/pad.json` and used from then on.
