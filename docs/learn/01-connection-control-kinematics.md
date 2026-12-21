@@ -70,9 +70,9 @@ of servo 1 is `FF FF 01 04 02 38 02 CHK`. Compute CHK.
 
 Each servo's memory has two parts. **EEPROM** keeps values after power off (configuration;
 limited write cycles, so never write it in a loop). **SRAM** is lost at power off (live commands
-and live measurements). Selected rows (address, bytes):
+and live measurements). Selected rows. **EEPROM and SRAM rows are writable** (and readable); rows marked "read" are read-only measurements. We only write SRAM (Goal_Position, Torque_Enable, Torque_Limit); EEPROM was set by LeRobot and needs Lock (55) = 0 before a write:
 
-| Address | Name | R/W | What it does / why you care |
+| Address | Name | Memory | What it does / why you care |
 |---|---|---|---|
 | 5 | ID | EEPROM | the servo's address on the bus |
 | 6 | Baud_Rate | EEPROM | must match the PC (1 Mbaud) |
