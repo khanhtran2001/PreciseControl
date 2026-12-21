@@ -1,6 +1,6 @@
 # 01. How the arm talks, how it is controlled, how it moves
 
-_Answer to khanh's question (2026-12-21): what does the arm send and receive, when and why,
+_Answers to khanh's questions (2026-12-21): what does the arm send and receive, when and why,
 and what can be controlled by what; plus the basics of control and the kinematic model._
 
 Facts about registers and packets were checked against the code you already have installed:
@@ -18,12 +18,12 @@ Where something is my estimate, it says so. Your job: verify the estimates on yo
  your PC (Python)                          the arm
  ───────────────                           ───────────────────────────────────────────
  robot.py                                  6 x STS3215 servo, IDs 1..6, daisy-chained
-   │  scservo_sdk builds byte packets      each servo = small MCU + motor driver (H-bridge)
+   │  scservo_sdk builds byte packets      each servo = small MCU + its own motor driver (H-bridge)
    ▼                                                    + DC motor + gearbox (~1:345)
  /dev/ttyACM0  (Linux serial device)                    + 12-bit magnetic encoder on the output
    │  USB                                  
    ▼                                       
- USB-serial board (QinHeng 1a86 chip) ─── one data wire (TTL, half-duplex, 1 Mbaud) ──► all 6
+ bus servo adapter (QinHeng CH343 chip) ─── one data wire (TTL, half-duplex, 1 Mbaud) ──► all 6
 ```
 
 Three ideas to own:
@@ -38,7 +38,118 @@ Three ideas to own:
    never drive the motor directly. You write numbers into its memory; its own firmware does
    the rest.
 
-### 1.2 Packets: the exact bytes
+### 1.2 Inside one servo (and how deep you need to go)
+
+**Servo** comes from *servomechanism* (Latin *servus*, servant): a motor that obeys a command
+**and checks itself**. You give it a position; it keeps measuring (encoder) and correcting until it
+is there. That is **closed-loop feedback**. A plain DC motor is open loop: power in, it spins, it
+has no idea where it is. Each joint of the arm already runs its own closed loop; our software is a
+second, slower loop on top.
+
+Inside each STS3215 box: DC motor, gearbox, 12-bit magnetic encoder, and a small board with a
+microcontroller **and its own motor driver**.
+
+- **Motor driver:** the power stage between the chip (milliamps) and the motor (up to ~2 A): a set
+  of transistor switches (MOSFETs) that connect the motor to the supply when the chip says so.
+- **H-bridge:** those 4 switches arranged like the letter H around the motor.
+
+```
+   V+ ──┬─────────┬──
+       S1        S3
+        ├──(M)────┤
+       S2        S4
+  GND ──┴─────────┴──
+```
+
+  S1+S4 closed: forward. S3+S2: backward. S2+S4: motor wires shorted, **brake**. All open: motor
+  disconnected, **coasts**. S1+S2 together would short the supply (shoot-through); the driver
+  prevents it.
+- **PWM:** the switches go fully on/off thousands of times a second; the on-fraction (duty cycle)
+  sets the average voltage, so how hard the motor pushes.
+
+How this shows up in the registers: the servo's PID outputs a direction + duty cycle for the
+H-bridge. **Torque_Enable = 0** = all switches open, the arm can be moved by hand. **Torque_Limit**
+caps the duty cycle. **Present_Load** is roughly that duty cycle (effort, not true force), and
+**Present_Current** is the current through the bridge. Operating_Mode 2 (PWM) skips the PID and
+lets you set the duty cycle yourself.
+
+**How deep you need to go:** down to the numbers you read or write, plus one step below so you know
+what they mean. Why that step matters: a high Present_Load on J2 might be a collision, but gravity
+loads the shoulder all the time, low supply voltage needs more duty for the same force, and a hot
+motor pushes less per unit of PWM. Same number, "collision" or "normal": telling them apart is the
+false-alarm problem of failure detection. Skip transistor types, gate drivers, bridge design.
+
+### 1.3 The chain is really one shared wire
+
+Each servo has two identical 3-pin connectors (ground, power, data), wired straight through inside.
+Servo 1 does **not** receive a packet and pass it on. Electrically all 6 sit on **one shared data
+wire**, like 6 people on one phone line. How the right servo gets its message:
+
+1. Every servo hears every packet at the same moment.
+2. Each checks the checksum; a damaged packet is ignored.
+3. Each checks the ID byte. Not its own: silent. Its own: it acts, and for a read it answers on
+   the same wire.
+4. ID 254 (`FE`) = everyone: all act, none answer.
+
+Nothing routes or verifies along the chain; each servo filters for itself. Consequences:
+- **Two servos with the same ID** answer at once and garble the reply (that is why LeRobot's motor
+  setup connects one motor at a time when it assigns IDs).
+- **Order on the cable does not matter**: servo 3 plugged first is still ID 3.
+- **A loose cable in the middle** cuts data and power to every servo after it: "servos [4, 5, 6]
+  missing" is a real failure mode.
+
+Roles on the bus: the **PC is the master (host)**, it always speaks first; the **servos are slaves
+(devices)**, they only answer when called. Newer documents say host/device or controller/target.
+
+### 1.4 The adapter
+
+The board between the PC and the arm is a **bus servo adapter** (also "serial bus servo driver
+board", "URT board", "USB to TTL converter"). In SO-101 kits usually the **Waveshare Bus Servo
+Adapter (A)** or Feetech's **FE-URT-1**. Your port name `usb-1a86_USB_Single_Serial` = USB vendor
+1a86 (QinHeng/WCH), "USB Single Serial" = their CH343 USB-serial chip. Check the board's label or
+`lsusb | grep 1a86`.
+
+It does **not** change the message (the Feetech packet passes through unchanged). It adapts
+**how the message travels**, like a travel plug adapter:
+1. **USB to UART**: USB transfers on a differential pair in, plain UART bits at 1 Mbaud out (the CH343).
+2. **Two wires to one**: the chip's separate TX and RX are merged onto the single servo data wire,
+   with direction switching (talk, then listen).
+3. **Voltage levels** of the data line.
+4. **Power**: USB gives 5 V / ~0.5 A; six servos need your power brick (several amps). The board
+   feeds that into the servo chain, separate from the PC.
+
+It is **not** a motor driver: each servo has its own (section 1.2).
+
+### 1.5 Protocol layers: PC to adapter, adapter to servos
+
+| Layer | PC to adapter | Adapter to servos |
+|---|---|---|
+| Application (what it means) | (just carries the bytes) | **Feetech SCS/STS packets** |
+| Data link | USB bulk transfers, class **CDC-ACM** | **UART 8N1, 1 Mbaud**, master/slave |
+| Physical | USB 2.0 Full Speed (12 Mbit/s), differential pair | TTL logic level, **one half-duplex wire** |
+
+**PC to adapter (USB):** the adapter is a **CDC-ACM** device, the standard "virtual serial port"
+class, so Linux loads its generic `cdc_acm` driver and creates `/dev/ttyACM0` (hence "ACM").
+The PC starts every USB transfer and polls in 1 ms frames: that is why one read round trip costs
+~1-3 ms although the bytes take 0.6 ms on the servo wire. `scservo_sdk` opens the port through
+`pyserial`; setting 1,000,000 baud is a USB control message that configures the chip's UART.
+
+**Adapter to servos (UART):** low voltage = 0, high = 1. **8N1**: each byte = 1 start bit + 8 data
+bits + no parity + 1 stop bit = 10 bits = 10 µs at 1 Mbaud. No clock wire: both sides agree on the
+speed in advance ("asynchronous"). Not RS-485 (two-wire bus common on industrial robots).
+
+**UART is not like HTTP**: they are different layers. HTTP says what messages mean (a request and
+a reply). UART only says how bits travel on a wire. Here the **Feetech protocol plays the role of
+HTTP** (request/reply: "read address 56 of servo 1" / "2048"), and UART is the signalling under it.
+The Feetech protocol is nearly identical to **Dynamixel Protocol 1.0** (Robotis), whose manual is a
+good second source.
+
+**Serial, full- and half-duplex:** serial = the bits of a byte go one after another on one wire
+(parallel = 8 wires side by side, old printer cables). A normal UART has two serial paths, TX and
+RX, so both sides can send at once (**full-duplex**). The servo bus squeezes them into one wire
+(**half-duplex**): the PC sends, stops and listens, then the servo answers. Hence the turn-taking.
+
+### 1.6 Packets: the exact bytes
 
 Every message from the PC (instruction packet):
 
@@ -63,10 +174,53 @@ problems. **That byte is a free failure signal you are not reading yet.**
 
 Multi-byte values are little-endian: count 2048 = `0x0800` is sent as `00 08`.
 
-**Exercise (do it by hand, then check with Python):** the packet to READ 2 bytes from address 56
-of servo 1 is `FF FF 01 04 02 38 02 CHK`. Compute CHK.
 
-### 1.3 The memory table: what you can read and what you can control
+### 1.7 One packet, both hops (worked example)
+
+**It is the same packet the whole way.** Think of a letter (Feetech packet) in an envelope (USB)
+to a post office (adapter) that opens it and reads it aloud on the shared line (UART).
+
+Read servo 1's position (address 56 = `0x38`, 2 bytes):
+```
+FF FF  01   04   02    38   02   BE
+header ID   LEN  READ  addr  len  checksum = ~(01+04+02+38+02) = ~41 = BE
+```
+- **Hop 1, USB:** these 8 bytes are the payload of a USB bulk transfer. USB adds its own wrapping
+  (sync, token, endpoint, CRC); Linux and the chip handle it, you never see it.
+- **Hop 2, UART:** the adapter sends the same 8 bytes, each framed start + 8 bits + stop:
+  80 bits = 80 µs.
+
+Reply, if servo 1 is at 2048 counts:
+```
+FF FF  01   04   00     00 08   F2
+header ID   LEN  ERROR  data    checksum
+```
+Little-endian, low byte first: `00 08` = 0x0800 = 2048. ERROR 00 = no fault.
+
+Try it (read-only): `ph.read2ByteTxRx(port, 1, 56)` and print `txpacket` / `rxpacket` inside the
+SDK's `protocol_packet_handler.py`.
+
+### 1.8 Group packets: one packet for all 6?
+
+**Writing goals: yes, one broadcast packet (SYNC_WRITE)** each tick:
+```
+FF FF  FE   16   83          2A    02      01 lo hi  02 lo hi  ...  06 lo hi   CHK
+header all  LEN  SYNC_WRITE  addr  bytes   servo 1   servo 2        servo 6
+                             (42)  each
+```
+The adapter does not split it: every servo hears the whole packet and takes the 3 bytes starting
+with its own ID. Broadcast, so nobody replies.
+
+- **One register block per packet:** one start address + length, the same for every servo. You
+  can cover neighbouring registers (start 42, 6 bytes = Goal_Position + Goal_Time +
+  Goal_Velocity). Registers far apart (Torque_Limit 48, Torque_Enable 40) need separate packets
+  or one long block covering everything between.
+- **Reading is 1 request, 6 replies (SYNC_READ):** "servos 1-6, 2 bytes from address 56"; then each
+  servo answers with its own status packet, in the order of the list.
+- **Not everything is grouped:** today's `torque()` writes Torque_Enable servo by servo and reads it
+  back, because a broadcast gives no confirmation. For a safety setting, confirmation beats speed.
+
+### 1.9 The memory table: what you can read and what you can control
 
 Each servo's memory has two parts. **EEPROM** keeps values after power off (configuration;
 limited write cycles, so never write it in a loop). **SRAM** is lost at power off (live commands
@@ -104,7 +258,38 @@ manual (doc.feetech.cn). Read the manual for units (load, current) before you us
   may push**. Torque_Enable decides **whether it pushes at all**. Min/Max_Position_Limit decide
   **where it refuses to go**, even if our code is wrong.
 
-### 1.4 When: what one control tick looks like
+#### What you can write, grouped by use
+
+**Read-only:** Present_Position, Present_Velocity, Present_Load, Present_Voltage,
+Present_Temperature, Status, Moving, Present_Current, model number, firmware version.
+
+**SRAM: live commands** (fast, forgotten at power off; what a control program writes):
+
+| Address | Field | When we write it |
+|---|---|---|
+| 42 | Goal_Position | every tick |
+| 40 | Torque_Enable | arming (1), disarming (0) |
+| 48 | Torque_Limit | once when arming (planned safety limit) |
+| 41 / 44 / 46 | Acceleration / Goal_Time / Goal_Velocity | optional, shape the motion to the goal |
+| 55 | Lock | 0 unlocks EEPROM for writing, 1 locks it again |
+
+**EEPROM: configuration** (kept after power off; written once at setup, never in a loop because
+EEPROM wears out; pattern: Lock = 0, write, Lock = 1):
+
+| Address | Field | Who writes it |
+|---|---|---|
+| 5 / 6 | ID / Baud_Rate | LeRobot motor setup, once per motor. Dangerous: a wrong value makes the servo vanish from the bus |
+| 9 / 11 | Min / Max_Position_Limit | LeRobot calibration |
+| 31 | Homing_Offset | LeRobot calibration |
+| 21 / 22 / 23 | P / D / I | LeRobot, at each connect |
+| 7, 16, 33 | return delay, max torque, operating mode | LeRobot, at connect |
+
+**In our project we write only SRAM, through the bridge** (Goal_Position, Torque_Enable,
+Torque_Limit). EEPROM was set by LeRobot; we read it to check it matches the calibration file.
+An M4 experiment may change P on purpose, with a notebook entry. Every write, even torque off, is
+run by you (CLAUDE.md safety rules).
+
+### 1.10 When: what one control tick looks like
 
 Our loop runs at 60-100 Hz, so one tick is 10-16 ms. In each tick:
 
@@ -124,24 +309,26 @@ frames and the adapter, **my estimate 1-3 ms**. Measure it (exercise below).
 the connection module counts failures and why a loose cable shows up as a stuttering loop
 before it shows up as "LOST".
 
-### 1.5 Why: who decides what
+### 1.11 Why: who decides what
 
 | Decision | Made by | How often |
 |---|---|---|
 | where the tool should go | you, through the gamepad | when you move the stick |
 | joint targets | our jog logic + IK | every tick (~100 Hz) |
 | safe goal (speed cap, lead cap, range clip) | our bridge | every tick |
-| motor voltage (PWM) to reach the goal | **the servo's own PID loop** | much faster, inside the servo (kHz range, my estimate; not documented in what we have) |
+| motor voltage (PWM) to reach the goal | **the servo's own PID loop**, driving its H-bridge with PWM | much faster, inside the servo (kHz range, my estimate; not documented in what we have) |
 | refuse goals out of range, cut torque on overheat/overload | the servo firmware | always |
 
-### 1.6 Exercises (read-only, you run them)
+### 1.12 Exercises (read-only, you run them)
 
-1. Print the bytes the SDK sends and receives for one SYNC_READ (add a print in a copy of
-   `txPacket`/`rxPacket`, or use `ph.read2ByteTxRx` on one servo). Check your hand checksum.
-2. Time 1000 sync reads in a loop. Mean and worst case? What loop rate does that allow?
-3. Read Present_Load, Temperature and Voltage of all 6 while you hold the arm (torque off is not
+1. Ping IDs 1-10: which answer? Unplug the cable between servo 3 and 4 and ping again. Predict first.
+2. `udevadm info /dev/ttyACM0 | grep -i -E "driver|vendor|model"`: see the cdc_acm driver and the 1a86 chip.
+3. Print the bytes the SDK sends and receives for one SYNC_READ (add a print in a copy of
+   `txPacket`/`rxPacket`, or use `ph.read2ByteTxRx` on one servo). Compare with section 1.7.
+4. Time 1000 sync reads in a loop. Mean and worst case? What loop rate does that allow?
+5. Read Present_Load, Temperature and Voltage of all 6 while you hold the arm (torque off is not
    needed; reading is fine). Which change when you push on a joint?
-4. Read Homing_Offset and Min/Max_Position_Limit and compare with
+6. Read Homing_Offset and Min/Max_Position_Limit and compare with
    `khanh_follower.json`. Do they match? (They should: LeRobot wrote them.)
 
 ---
@@ -238,3 +425,11 @@ numbers (x, y, z, pitch) and J5 separately. That is the design in `kinematics.py
    lost? (Hint: the next read, and what the watchdog compares.)
 4. A failed read costs ~34 ms. With 20 failures before LOST, how long until we notice an
    unplugged cable? Is that acceptable while the arm is armed?
+
+## Sources for Part 1
+- Feetech STS manual / memory table (doc.feetech.cn), and LeRobot `motors/feetech/tables.py`.
+- `scservo_sdk` source: `protocol_packet_handler.py` (packets, checksum), `port_handler.py` (timeouts).
+- Robotis e-Manual, *Protocol 1.0* (clearest description of this packet style).
+- SparkFun tutorial *Serial Communication* (UART, baud, 8N1).
+- *USB in a NutShell* (beyondlogic.org), chapters 1-4 (background only).
+- H-bridge and PWM: YouTube "H-bridge explained" (The Engineering Mindset, GreatScott!).
