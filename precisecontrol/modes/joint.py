@@ -1,8 +1,11 @@
 """JOINT: one joint turns.
 
-YOURS TO WRITE (M3). The idea: a jog is a speed added up over time, target[j] += speed * dt.
-Today's version to compare with afterwards: today/jog.py, _jog_joint.
+STAND-IN (trial): today's maths from today/jog.py, so the demo runs. YOURS TO WRITE in M3.
+The idea: a jog is a speed added up over time, target[j] += speed * dt.
 """
+import numpy as np
+
+from ..core.state import LEVELS
 from .base import Result
 
 
@@ -14,4 +17,11 @@ class JointMode:
         self.lo, self.hi = lo, hi     # joint limits, rad
 
     def apply(self, command, state, q_target, dt) -> Result:
-        raise NotImplementedError("M3: JOINT mode")
+        j, v = self.axes.index(command.args["axis"]), command.args["value"]
+        level = LEVELS[state.override]
+        q = q_target.copy()
+        q[j] += v * (level.joint_step if command.args["how"] == "step" else level.joint * dt)
+        q = np.clip(q, self.lo, self.hi)
+        if v and q[j] == q_target[j]:
+            return Result(refused=f"J{j + 1} is at its limit")
+        return Result(q)

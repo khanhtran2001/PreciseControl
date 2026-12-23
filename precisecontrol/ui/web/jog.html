@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PreciseControl · Jog trial</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/jog.css">
+<script type="importmap">
+{ "imports": { "three": "/vendor/three.module.min.js",
+  "three/addons/controls/OrbitControls.js": "/vendor/OrbitControls.js" } }
+</script>
+</head>
+<body class="jog">
+<header>
+  <h1>Jog trial</h1>
+  <span class="pill">SIMULATION</span><span id="inputs"></span>
+  <button id="estop">E-STOP</button>
+</header>
+<div id="status"><b id="s-coord"></b><span id="s-what"></span><span id="s-speed"></span><span id="s-lock"></span><span id="s-why"></span></div>
+<main>
+  <section id="view-wrap">
+    <div id="view"></div>
+    <div id="legend"><span class="dot green"></span>target tool point
+      <span class="dot red"></span>X <span class="dot lime"></span>Y <span class="dot blue"></span>Z free axes</div>
+    <div id="nolink" hidden>Waiting for the program…</div>
+  </section>
+  <aside>
+    <div class="card"><div class="label">Mode</div><div id="coords" class="opts"></div></div>
+    <div class="card"><div class="label">Speed <span id="step" class="muted"></span></div><div id="overrides" class="opts"></div></div>
+    <div class="card" id="lockcard"><div class="label">Axis lock</div><div id="locks" class="opts"></div></div>
+    <div class="card"><div class="label">Move (one press = one step)</div><div id="axes-pad"></div></div>
+    <button id="poslock" class="wide"></button>
+    <div class="card"><div class="label">Tool point (mm, deg)</div><div id="tcp-line"></div></div>
+    <div class="card"><div class="label">Joints</div><div id="joints"></div></div>
+  </aside>
+</main>
+<footer class="card"><div id="last"></div><ul id="events"></ul></footer>
+<script type="module" src="/jog.js"></script>
+</body>
+</html>
