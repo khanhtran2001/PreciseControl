@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PreciseControl · Live screen trial</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/live.css">
+<script type="importmap">
+{ "imports": { "three": "/vendor/three.module.min.js",
+  "three/addons/controls/OrbitControls.js": "/vendor/OrbitControls.js" } }
+</script>
+</head>
+<body data-layout="full">
+<header id="bar">
+  <div id="mode"></div>
+  <div id="what"></div>
+  <div class="fact"><small>Speed</small><span id="speed"></span></div>
+  <div class="fact" id="lockfact"><small>Axis lock</small><span id="lock"></span></div>
+  <div id="status"><b id="s-name"></b><span id="s-text"></span></div>
+  <button id="estop">E-STOP</button>
+</header>
+<main>
+  <section id="stage">
+    <canvas id="gl"></canvas>
+    <div class="pane" id="p-main">
+      <div class="tools" id="cams"></div>
+      <div id="dro"></div>
+      <div id="gap"></div>
+    </div>
+    <div class="pane" id="p-side"><div class="cap"><b>Close-up, side</b> X right, Z up</div><div class="scale">1 square = 1 mm</div></div>
+    <div class="pane" id="p-top"><div class="cap"><b>Close-up, top</b> X right, Y up</div><div class="scale">1 square = 1 mm</div></div>
+    <div id="nolink">Waiting for the program…</div>
+  </section>
+  <aside>
+    <h2>Mode</h2><div id="coords" class="opts"></div>
+    <h2>Speed <span id="step"></span></h2><div id="overrides" class="opts four"></div>
+    <div id="lockbox"><h2>Axis lock</h2><div id="locks" class="opts"></div></div>
+    <h2>Move, one press is one step</h2><div id="axes"></div>
+    <button id="poslock" class="wide"></button>
+    <h2>Joints <span>dot = arm, line = target</span></h2><div id="joints"></div>
+  </aside>
+</main>
+<footer>
+  <span>Simulation</span><span id="pad"></span>
+  <label>Layout</label><div id="layouts" class="opts"></div>
+  <label>Target shown as</label><div id="targets" class="opts"></div>
+  <button id="block"></button>
+</footer>
+<script type="module" src="/live.js"></script>
+</body>
+</html>

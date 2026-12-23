@@ -32,9 +32,9 @@ QUIET = ("jog", "gripper", "deadman", "stick_centred")   # too frequent for the 
 
 
 class TrialJog:
-    def __init__(self, model=DEFAULT_MODEL, pad=None):
+    def __init__(self, model=DEFAULT_MODEL, pad=None, sim=None):
         self.profile = ArmProfile.load("so101")
-        self.sim = SimTwin(model)
+        self.sim = sim or SimTwin(model)
         self.kin = Kinematics(model=self.sim.model)
         lo, hi = self.sim.lo + LIMIT_MARGIN, self.sim.hi - LIMIT_MARGIN
         self.kin.lo, self.kin.hi = lo, hi
