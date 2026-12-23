@@ -10,7 +10,7 @@ write, Break it, Explain-back) and ends with a notebook entry in `docs/notebook/
 M0 (in `LEARNING.md`) before T1.1.
 
 Every task follows the same rules: small diff, unit tests with a fake bus (no hardware),
-all tests pass, notebook entry written, docs updated, one commit, push to `main`.
+all tests pass, notebook entry written, docs updated, one branch and one pull request that khanh merges (rules: `CLAUDE.md`).
 
 Reference code: branch `wip/digital-twin` has a first draft of M1 (calib, connection, twin
 check). Untested on hardware. Claude Code may read it for ideas but should build each task
