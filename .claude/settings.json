@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "ask": [
+      "Edit(/precisecontrol/robot.py)",
+      "Edit(/precisecontrol/arm/**)",
+      "Edit(/.claude/**)"
+    ],
+    "deny": [
+      "Bash(git push --force *)",
+      "Bash(git push -f *)",
+      "Bash(git push origin main)",
+      "Bash(git push -u origin main)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard_arm.py",
+            "onFailure": "block"
+          }
+        ]
+      }
+    ]
+  }
+}
