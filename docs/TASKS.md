@@ -5,8 +5,12 @@ in order (or you paste one block at a time). It reads `CLAUDE.md` (rules) and `d
 (the why) by itself. A "You check" step needs your hands on the arm or pad: Claude Code stops
 there, tells you what to do, and waits. It never moves the arm.
 
+**Learning mode:** every task starts with its learning card in `docs/LEARNING.md` (Predict, you
+write, Break it, Explain-back) and ends with a notebook entry in `docs/notebook/`. Do milestone
+M0 (in `LEARNING.md`) before T1.1.
+
 Every task follows the same rules: small diff, unit tests with a fake bus (no hardware),
-all tests pass, docs updated, one commit, push to `main`.
+all tests pass, notebook entry written, docs updated, one commit, push to `main`.
 
 Reference code: branch `wip/digital-twin` has a first draft of M1 (calib, connection, twin
 check). Untested on hardware. Claude Code may read it for ideas but should build each task

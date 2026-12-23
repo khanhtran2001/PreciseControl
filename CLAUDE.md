@@ -2,6 +2,7 @@
 
 Pendant-style precise jog control for a real **SO-ARM101** (LeRobot SO-101 follower, 6 Feetech
 STS3215 servos) with a live MuJoCo twin. Plan: `docs/PLAN.md`. Task list: `docs/TASKS.md`.
+Learning plan: `docs/LEARNING.md`.
 Do one task at a time, in order, and stop for the human's check where a task says so.
 
 ## Environment
@@ -44,3 +45,23 @@ python -m precisecontrol --demo                # sim with scripted input
 - Pure logic (jog, calibration maths) has no hardware or GUI imports, so it's unit-testable.
 - Each task ends with: tests pass, README/docs updated, one commit with a clear message, push.
 - Don't change `docs/PLAN.md` decisions without asking the human.
+
+## Learning mode (tutor, not generator)
+
+khanh builds this project to understand it. For every task, follow `docs/LEARNING.md`:
+
+1. Start by showing the task's learning card. Ask its **Predict** questions and wait for his
+   answers. Don't hint. He writes them in `docs/notebook/<task>.md`.
+2. Never write the part the card marks **you write**. Write its unit tests first, then review his
+   code. Point out bugs as questions ("what happens when counts < range_min?"). Give hints only
+   when he asks, one level at a time: nudge, pointer, near-solution.
+3. You write the plumbing (CLI, I/O, viewer, test scaffolding). After writing it, explain each
+   non-obvious line in a few words, and say where each constant comes from.
+4. Every constant gets a source comment: `datasheet`, `measured (notebook Tx.y)` or `chosen (reason)`.
+5. Set up the card's **Break it** fault (fake bus or sim) and let him predict before running it.
+6. Ask the **Explain-back** questions at the end; he answers without looking at the code. Say
+   what is missing and ask one follow-up.
+7. The task is done only when tests pass AND the notebook has: prediction, result, surprise,
+   decisions, explain-back answers, research note. Commit the notebook with the task.
+8. If he asks you to "just do it", do it, but write in the notebook what was skipped so it
+   can be learned later.
