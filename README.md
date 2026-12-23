@@ -42,7 +42,7 @@ Another model path: `--model path/to/scene.xml` or `PRECISE_MODEL=...`.
 
 The real arm's motor positions drive the MuJoCo model, joint by joint, read-only.
 
-**Calibration** (`precisecontrol/calib.py`). One rule for every joint, gripper included:
+**Calibration** (`precisecontrol/arm/calib.py`). One rule for every joint, gripper included:
 
     q_model = sign * (counts - zero) * 2*pi/4096 + offset
 
@@ -52,7 +52,7 @@ zero = middle of the calibrated range (convention A), sign +1, and for the gripp
 check has run, its measured values are saved to `~/.config/precisecontrol/twin_calibration.json`
 and used instead. Going back to counts is always clipped to the calibrated range minus 20 counts.
 
-**Servo bus** (`precisecontrol/robot.py`). `--port auto` (the default) finds the arm's serial
+**Servo bus** (`precisecontrol/arm/feetech.py`). `--port auto` (the default) finds the arm's serial
 port: the only entry in `/dev/serial/by-id/`, else `/dev/ttyACM*` / `/dev/ttyUSB*`. With no port
 or several ports it stops with a message saying what to do. Read-only helpers: `ping_all()`
 (servos that don't answer), `read_torque_enabled()`, `read_counts()` (returns None instead of
@@ -62,7 +62,7 @@ raising when the USB cable is pulled). Check your port:
 python -c "from precisecontrol.robot import find_port; print(find_port())"
 ```
 
-**Connection** (`precisecontrol/connection.py`). States `DISCONNECTED`, `CONNECTED`, `LOST`,
+**Connection** (`precisecontrol/arm/connection.py`). States `DISCONNECTED`, `CONNECTED`, `LOST`,
 each with a one-line reason (no port, "servo power on?", servos [3] missing, torque ON so the arm
 can't be moved by hand, ...). 20 failed reads in a row -> `LOST` ("USB unplugged" or "no answer,
 power off?"); it retries every second and goes back to `CONNECTED` by itself, no restart.
