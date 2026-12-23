@@ -6,7 +6,7 @@ const view = document.getElementById("view");
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(window.devicePixelRatio);
 view.appendChild(renderer.domElement);
-const scene = new THREE.Scene();
+export const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0a0e11);
 const camera = new THREE.PerspectiveCamera(40, 1, 0.01, 10);
 camera.up.set(0, 0, 1); // MuJoCo is z-up
@@ -77,9 +77,9 @@ axisLines[1].rotation.z = Math.PI / 2;
 axisLines[2].rotation.y = -Math.PI / 2;
 
 const m4 = new THREE.Matrix4();
-export function applyPoses(poses) {
+export function applyPoses(poses, objs = geomObjs) {
   poses.forEach((p, i) => {
-    const o = geomObjs[i];
+    const o = objs[i];
     if (!o) return;
     // MuJoCo xmat is row-major 3x3
     m4.set(p[3], p[4], p[5], p[0], p[6], p[7], p[8], p[1], p[9], p[10], p[11], p[2], 0, 0, 0, 1);

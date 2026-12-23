@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PreciseControl · Calibration trial</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/calib.css">
+<script type="importmap">
+{ "imports": { "three": "/vendor/three.module.min.js",
+  "three/addons/controls/OrbitControls.js": "/vendor/OrbitControls.js" } }
+</script>
+</head>
+<body class="calib">
+<header>
+  <h1>Calibration trial</h1><span class="pill">SIMULATED ARM</span><span class="pill">nothing is saved</span>
+  <span id="faults"></span>
+</header>
+<main>
+  <aside><div class="card"><div class="label">Direction check</div><ol id="steps"></ol></div>
+    <div id="match" class="card"></div></aside>
+  <section id="view-wrap">
+    <div id="view"></div>
+    <div id="legend"><span class="dot ghost"></span>where the arm really is <span class="dot belief"></span>what the program believes</div>
+    <div id="nolink" hidden>Waiting for the program…</div>
+  </section>
+</main>
+<section id="ask" class="card">
+  <div><div class="label" id="ask-label"></div><div id="instruction"></div><div id="message"></div></div>
+  <button id="go"></button>
+</section>
+<section class="card"><table id="motors"><thead><tr><th>Motor</th><th>Joint</th><th>Counts</th><th class="w">0 to 4095, calibrated range in blue</th>
+  <th>Angle</th><th>Sign</th><th>Moved</th><th class="w">Your hand (slider)</th></tr></thead><tbody></tbody></table></section>
+<script type="module" src="/calib.js"></script>
+</body>
+</html>

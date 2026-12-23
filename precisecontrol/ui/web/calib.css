@@ -1,0 +1,20 @@
+body.calib { min-height:100vh; display:flex; flex-direction:column; gap:10px; padding-bottom:12px; }
+.calib main { flex:1; height:auto; min-height:340px; grid-template-columns:250px 1fr; padding:0 12px; margin-top:4px; }
+.calib > .card { margin:0 12px; }
+.calib button { font:inherit; color:var(--text); background:#0f1418; border:1px solid var(--line); border-radius:6px; padding:5px 12px; cursor:pointer; }
+.calib button.on { background:#1d3350; border-color:var(--blue); }
+#faults { margin-left:auto; display:flex; gap:6px; }
+#steps { margin:6px 0; padding-left:22px; } #steps li { padding:4px 2px; color:var(--muted); }
+#steps li.now { color:var(--text); font-weight:700; } #steps li.done { color:var(--green); }
+#match.no { border-color:var(--amber); color:var(--amber); } #match.yes { border-color:var(--green); color:var(--green); }
+#ask { display:flex; align-items:center; gap:20px; } #ask > div { flex:1; }
+#instruction { font-size:24px; font-weight:650; } #message { min-height:20px; color:var(--muted); } #message.bad { color:var(--red); }
+#go { font-size:20px; padding:12px 40px; background:#1d3350; border-color:var(--blue); }
+.dot.ghost { background:#5aa9ff88; } .dot.belief { background:#f2c230; }
+#motors { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+#motors th { text-align:left; color:var(--muted); font-size:11px; font-weight:500; } #motors td, #motors th { padding:4px 10px; } #motors .w { width:28%; }
+#motors tr.asked { background:#1d3350; } #motors tr.wrong { background:#4a1414; }
+.cbar { position:relative; height:12px; background:#0a0e11; border-radius:6px; }
+.cbar .range { position:absolute; top:0; height:12px; background:#2b5a94; border-radius:6px; }
+.cbar .now { position:absolute; top:-3px; width:4px; height:18px; margin-left:-2px; background:var(--orange); border-radius:2px; }
+#motors input { width:100%; }
