@@ -2,7 +2,7 @@ import unittest
 
 import numpy as np
 
-from precisecontrol.robot import find_port
+from precisecontrol.arm.feetech import find_port
 from tests.fakes import FakeBus
 
 
@@ -89,7 +89,7 @@ class TestFeetechArmNeverRaises(unittest.TestCase):
     """A vanished USB device makes the SDK raise: the read helpers must return None instead."""
 
     def setUp(self):
-        from precisecontrol.robot import FeetechArm
+        from precisecontrol.arm.feetech import FeetechArm
         a = object.__new__(FeetechArm)
         a._ok, a.allow_write = 0, False
         a.port = a.ph = a.reader = _Boom()

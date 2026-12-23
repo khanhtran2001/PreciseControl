@@ -2,7 +2,7 @@ import os
 import unittest
 
 from precisecontrol.config import DEFAULT_MODEL
-from precisecontrol.gamepad import PadState
+from precisecontrol.inputs.gamepad import PadState
 
 HAVE_MODEL = os.path.exists(DEFAULT_MODEL)
 needs_model = unittest.skipUnless(HAVE_MODEL, f"MuJoCo model not found at {DEFAULT_MODEL}")

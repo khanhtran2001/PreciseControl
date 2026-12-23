@@ -18,7 +18,7 @@ import os
 
 import numpy as np
 
-from .config import JOINTS
+from ..config import JOINTS
 
 COUNTS_PER_REV = 4096
 RAD_PER_COUNT = 2 * np.pi / COUNTS_PER_REV

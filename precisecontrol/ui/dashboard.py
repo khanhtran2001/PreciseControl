@@ -8,7 +8,8 @@ locks, joint angles against their limits, the tool point, and events.
 Then open http://localhost:8766. Standard library server, no extra packages, works offline
 (three.js 0.160, MIT, is vendored in web/vendor).
 
-The page is read-only: it shows state, it never commands the arm.
+The page shows state. It can only send requests if the program passes on_command, which decides
+and answers; today's program does not, so its page is read-only.
 """
 import json
 import os
@@ -21,10 +22,15 @@ import mujoco
 
 WEB = os.path.join(os.path.dirname(__file__), "web")
 VISUAL_GROUP = 2
+TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
+         ".css": "text/css; charset=utf-8"}
 
 
 class Dashboard:
-    def __init__(self, ctl, host="127.0.0.1", port=8766, every=4):
+    def __init__(self, ctl, host="127.0.0.1", port=8766, every=4, page="index.html", on_command=None):
+        """on_command(dict) -> dict: gets each JSON request the page posts, returns the answer.
+        It runs on a web server thread."""
+        self.page, self.on_command = page, on_command
         self.ctl = ctl
         m = ctl.sim.model
         self.model = m
@@ -96,12 +102,11 @@ class Dashboard:
             def do_GET(self):
                 p = self.path.split("?")[0]
                 try:
-                    if p in ("/", "/index.html"):
-                        return self._send(_read(os.path.join(WEB, "index.html")), "text/html; charset=utf-8")
-                    if p == "/app.js":
-                        return self._send(_read(os.path.join(WEB, "app.js")), "text/javascript; charset=utf-8")
-                    if p == "/app.css":
-                        return self._send(_read(os.path.join(WEB, "app.css")), "text/css; charset=utf-8")
+                    if p == "/":
+                        p = "/" + dash.page
+                    name, ext = p[1:], os.path.splitext(p)[1]
+                    if ext in TYPES and name in os.listdir(WEB):
+                        return self._send(_read(os.path.join(WEB, name)), TYPES[ext])
                     if p.startswith("/vendor/") and p.count("/") == 2:
                         name = p.rsplit("/", 1)[1]
                         if name in os.listdir(os.path.join(WEB, "vendor")) and name.endswith(".js"):
@@ -119,6 +124,22 @@ class Dashboard:
                 except (KeyError, ValueError):
                     pass
                 self.send_error(404)
+
+            def do_POST(self):
+                # JSON only, same page only: another website open in the browser can't send commands
+                origin = self.headers.get("Origin")
+                same = origin is None or origin.split("//")[-1] == self.headers.get("Host")
+                if (self.path != "/api/command" or dash.on_command is None or not same
+                        or self.headers.get("Content-Type") != "application/json"):
+                    return self.send_error(403)
+                try:
+                    n = min(int(self.headers.get("Content-Length", 0)), 10_000)
+                    msg = json.loads(self.rfile.read(n))
+                    if not isinstance(msg, dict):
+                        raise ValueError
+                except ValueError:
+                    return self.send_error(400)
+                self._send(json.dumps(dash.on_command(msg), default=_default).encode(), "application/json")
 
         self.server = ThreadingHTTPServer((self.host, self.port), Handler)
         self.server.daemon_threads = True

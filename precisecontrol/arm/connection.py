@@ -23,7 +23,7 @@ CONNECT_READS = 3       # reads tried during connect()
 
 
 def _default_open(port):
-    from .robot import FeetechArm
+    from .feetech import FeetechArm
     return FeetechArm(port, allow_write=False)
 
 

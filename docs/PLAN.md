@@ -200,12 +200,18 @@ jog screen in the same milestone.
 
 ## 12. What happens to today's code
 
-| Today | Becomes |
+The skeleton is in place (2026-12-23): every module above has its file, and today's program still
+runs. Files marked "empty" hold only the contract; the maths in them is khanh's to write.
+
+| Now | Becomes |
 |---|---|
-| `jog.py` `Jogger` (reads the pad, owns buttons and modes) | split: `inputs/pad.py` (pad → commands), `core/state.py`, `modes/joint.py`, `modes/cartesian.py` |
-| `controller.py` (separate sim / mirror / armed branches) | one loop over a `Backend` (sim or real) behind the bridge |
-| `kinematics.py` | kept, reads geometry from the profile |
-| `robot.py` `ArmBridge`, `Calibration` | bridge kept (the only writer); calibration moves to `calib.py` + profile (M1) |
-| `gamepad.py` | kept for reading SDL; button → command map moves to `inputs/pad.py` |
-| `dashboard.py`, `web/` | rebuilt in M2 from RobotState, following the mockup |
-| branches `wip/modes-and-port`, `wip/digital-twin` | read for ideas in M1/M4, not merged as they are |
+| `today/jog.py` `Jogger` (reads the pad, owns buttons and modes) | `inputs/pad.py`, `core/`, `modes/joint.py`, `modes/cartesian.py` (empty) |
+| `today/controller.py` (separate sim / mirror / armed branches) | `core/control.py` and one loop over a `Backend` (`arm/backend.py`) |
+| `today/calibration.py` (armed path, 4095 counts) | `arm/calib.py`, which the twin already uses |
+| `kinematics.py`, `sim.py`, `twin.py`, `runlog.py` | kept; geometry comes from the profile later |
+| `arm/bridge.py`, `arm/feetech.py`, `arm/connection.py` | kept (the bridge stays the only writer of goals) |
+| `ui/dashboard.py`, `ui/web/` | kept as the web server; pages rebuilt in M2 from `state.py` |
+| branches `wip/modes-and-port`, `wip/digital-twin` | read for ideas in M4/M6, not merged as they are |
+
+`tests/test_skeleton.py` checks the layers: modes and core never import inputs, screens or motors,
+and only `arm/` writes to the servos.

@@ -5,7 +5,7 @@ IDS = [1, 2, 3, 4, 5, 6]
 
 
 class FakeBus:
-    """Stands in for robot.FeetechArm.
+    """Stands in for arm.feetech.FeetechArm.
 
     Switches:
       unplugged  USB gone: opening fails, reads fail, pings fail, the port path is gone

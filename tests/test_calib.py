@@ -5,7 +5,7 @@ import unittest
 
 import numpy as np
 
-from precisecontrol.calib import GRIPPER_CLOSED, RANGE_MARGIN, TwinCalibration
+from precisecontrol.arm.calib import GRIPPER_CLOSED, RANGE_MARGIN, TwinCalibration
 from precisecontrol.config import JOINTS
 
 # the real arm's LeRobot file (khanh_follower.json), copied so the tests don't need it

@@ -17,7 +17,7 @@ Where something is my estimate, it says so. Your job: verify the estimates on yo
 ```
  your PC (Python)                          the arm
  ───────────────                           ───────────────────────────────────────────
- robot.py                                  6 x STS3215 servo, IDs 1..6, daisy-chained
+ arm/feetech.py                            6 x STS3215 servo, IDs 1..6, daisy-chained
    │  scservo_sdk builds byte packets      each servo = small MCU + its own motor driver (H-bridge)
    ▼                                                    + DC motor + gearbox (~1:345)
  /dev/ttyACM0  (Linux serial device)                    + 12-bit magnetic encoder on the output
@@ -415,7 +415,7 @@ numbers (x, y, z, pitch) and J5 separately. That is the design in `kinematics.py
 
 ## Things in our code worth questioning now
 
-1. `robot.py` uses `COUNTS_PER_REV = 4095`. LeRobot does the same (`max_res = resolution − 1`
+1. `today/calibration.py` uses `COUNTS_PER_REV = 4095`. LeRobot does the same (`max_res = resolution − 1`
    in `motors_bus.py`). The encoder has 4096 positions per turn. Which is physically right, and
    how many degrees apart are the two over a 180° joint range?
 2. LeRobot writes `Homing_Offset` into the servo, so Present_Position is already shifted. Our

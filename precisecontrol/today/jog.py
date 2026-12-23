@@ -32,8 +32,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .config import ARM, DEFAULT_SPEED, GRIPPER_SPEED, SHORT, SPEEDS
-from .gamepad import Edges, deadzone
+from ..config import ARM, DEFAULT_SPEED, GRIPPER_SPEED, SHORT, SPEEDS
+from ..inputs.gamepad import Edges, deadzone
 
 JOINT_MODE, CART_MODE = "joint", "cartesian"
 LIMIT_MARGIN = np.deg2rad(2.0)  # stay this far inside the model joint limits

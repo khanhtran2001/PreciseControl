@@ -15,9 +15,9 @@ import time
 
 import numpy as np
 
-from .calib import TwinCalibration
+from .arm.calib import TwinCalibration
 from .config import DEFAULT_MODEL, JOINTS, SHORT
-from .connection import CONNECTED, ArmConnection, install_signal_handlers
+from .arm.connection import CONNECTED, ArmConnection, install_signal_handlers
 
 LOOP_HZ = 60
 DRAW_HZ = 30

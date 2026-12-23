@@ -3,8 +3,8 @@ import unittest
 
 import numpy as np
 
-from precisecontrol.calib import RAD_PER_COUNT
-from precisecontrol.connection import CONNECTED, LOST, MAX_FAILS, RETRY_S, ArmConnection
+from precisecontrol.arm.calib import RAD_PER_COUNT
+from precisecontrol.arm.connection import CONNECTED, LOST, MAX_FAILS, RETRY_S, ArmConnection
 from precisecontrol.twin import TwinApp, torque_off_flow
 from tests.fakes import FakeBus
 from tests.helpers import needs_model
@@ -13,7 +13,7 @@ from tests.test_connection import Clock
 
 
 def make_app(bus, cal=None):
-    from precisecontrol.calib import TwinCalibration
+    from precisecontrol.arm.calib import TwinCalibration
     from precisecontrol.sim import SimTwin
     clock = Clock()
     cal = cal or TwinCalibration.from_lerobot(LEROBOT)
@@ -26,7 +26,7 @@ def make_app(bus, cal=None):
 @needs_model
 class TestTwinApp(unittest.TestCase):
     def setUp(self):
-        from precisecontrol.calib import TwinCalibration
+        from precisecontrol.arm.calib import TwinCalibration
         self.cal = TwinCalibration.from_lerobot(LEROBOT)
         self.bus = FakeBus(counts=self.cal.zero.copy())  # middle of every range (L pose)
         self.app, self.clock = make_app(self.bus, self.cal)

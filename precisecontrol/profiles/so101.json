@@ -1,0 +1,12 @@
+{
+  "name": "SO-ARM101",
+  "model": "~/Projects/SO_ARM101_Simu/SO101/scene.xml",
+  "joints": ["shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll", "gripper"],
+  "labels": ["J1 pan", "J2 lift", "J3 elbow", "J4 wrist pitch", "J5 wrist roll", "Gripper"],
+  "servo_ids": [1, 2, 3, 4, 5, 6],
+  "calibration": "~/.cache/huggingface/lerobot/calibration/robots/so_follower/khanh_follower.json",
+  "twin_calibration": "~/.config/precisecontrol/twin_calibration.json",
+  "tool_site": "gripperframe",
+  "home": [0, 0, 0, 0, 0, 0],
+  "coords": ["JOINT", "WORLD", "TOOL", "USER", "CRANE"]
+}

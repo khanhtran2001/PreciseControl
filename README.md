@@ -29,8 +29,8 @@ feetech-servo-sdk. The SO101 MuJoCo model is read from `~/Projects/SO_ARM101_Sim
 ## Run
 
 ```bash
-python -m precisecontrol.gamepad --learn   # 0. generic USB pad? map it once (see below)
-python -m precisecontrol.gamepad           # 1. check your controller: sticks and buttons print live
+python -m precisecontrol.inputs.gamepad --learn   # 0. generic USB pad? map it once (see below)
+python -m precisecontrol.inputs.gamepad           # 1. check your controller: sticks and buttons print live
 python -m precisecontrol                   # 2. jog the simulated arm with the controller
 python -m precisecontrol --demo            #    no controller? scripted inputs
 python -m unittest discover -s tests -t .  # tests, no hardware needed
@@ -89,9 +89,9 @@ Xbox, PlayStation and Switch Pro pads work as they are. Generic USB pads (the PS
 buttons 1-4, SELECT, START and an ANALOG switch) report their buttons as plain numbers, so map yours once:
 
 1. Turn **ANALOG on** (LED lit). Without it the sticks act like a D-pad.
-2. `python -m precisecontrol.gamepad --learn` and follow the prompts: press R1, L1, R2, L2, the four
+2. `python -m precisecontrol.inputs.gamepad --learn` and follow the prompts: press R1, L1, R2, L2, the four
    face buttons, SELECT, START, the D-pad, then push each stick up and right. Wait 10 s to skip one.
-3. `python -m precisecontrol.gamepad` shows what the program reads. Pushing a stick up should give a
+3. `python -m precisecontrol.inputs.gamepad` shows what the program reads. Pushing a stick up should give a
    positive number, and R1 should show `rb`.
 
 The mapping is saved in `~/.config/precisecontrol/pad.json` and used from then on.
@@ -160,11 +160,22 @@ position, pitch and roll, but not yaw (yaw follows from where the arm points).
 
 ## Layout
 
-- `precisecontrol/gamepad.py`: SDL GameController input (Xbox, PlayStation and Switch pads share one layout)
-- `precisecontrol/jog.py`: pendant logic. Pure: PadState in, joint target out, no hardware
-- `precisecontrol/kinematics.py`: tool point FK and (x, y, z, pitch) IK on the MuJoCo model
-- `precisecontrol/sim.py`: MuJoCo twin, viewer with status overlay
-- `precisecontrol/robot.py`: Feetech bus, LeRobot calibration, the safety layer (`ArmBridge`)
-- `precisecontrol/controller.py`: one tick of gamepad -> jog -> arm -> twin, the run log
-- `precisecontrol/dashboard.py`, `precisecontrol/web/`: the dashboard server and page
-- `precisecontrol/__main__.py`: command line and the 100 Hz loop
+The numbers are the modules in `docs/PLAN.md`. "Empty" files hold only the contract, to be filled in.
+
+```
+precisecontrol/
+  __main__.py          the program that runs today
+  commands.py          what every input sends ("jog Z +1 step", "set_coord TOOL")
+  state.py             RobotState: the one snapshot screens and log read
+  inputs/       (1)    gamepad.py reads the pad;  pad.py, screen.py -> commands (empty)
+  core/         (2)    state.py: mode, lock, speed;  arbiter.py, control.py (empty)
+  modes/        (3)    joint.py, cartesian.py (WORLD/TOOL/USER), crane.py (empty, yours to write)
+  kinematics.py (4)    joint angles <-> tool position
+  arm/bridge.py (5)    safety: the only path from a target to the motors
+  arm/          (6)    feetech.py (servo bus), connection.py, calib.py, backend.py
+  sim.py, twin.py (7)  the MuJoCo model; the live twin of the real arm
+  ui/           (8)    dashboard.py (web server) and web/ (pages, view3d.js)
+  runlog.py     (9)    one CSV row per tick
+  profile.py   (10)    everything specific to one arm: profiles/so101.json
+  today/               the code that runs now, replaced piece by piece
+```

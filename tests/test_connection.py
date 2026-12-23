@@ -3,8 +3,8 @@ import signal
 import unittest
 from contextlib import redirect_stderr
 
-from precisecontrol import connection as cn
-from precisecontrol.connection import CONNECTED, DISCONNECTED, LOST, MAX_FAILS, RETRY_S, ArmConnection
+from precisecontrol.arm import connection as cn
+from precisecontrol.arm.connection import CONNECTED, DISCONNECTED, LOST, MAX_FAILS, RETRY_S, ArmConnection
 from tests.fakes import FakeBus
 
 

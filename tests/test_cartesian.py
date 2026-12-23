@@ -2,7 +2,7 @@ import unittest
 
 import numpy as np
 
-from precisecontrol.jog import CART_MODE, LOCKS, Jogger
+from precisecontrol.today.jog import CART_MODE, LOCKS, Jogger
 from precisecontrol.kinematics import Kinematics
 from precisecontrol.sim import SimTwin
 

@@ -3,8 +3,8 @@ import unittest
 import numpy as np
 
 from precisecontrol.config import SPEEDS
-from precisecontrol.gamepad import deadzone
-from precisecontrol.jog import Jogger
+from precisecontrol.inputs.gamepad import deadzone
+from precisecontrol.today.jog import Jogger
 
 from .helpers import pad
 

@@ -38,7 +38,7 @@ Nothing in M1 writes to the servos except torque OFF after you confirm.
 ### T1.1 Calibration module
 
 ```text
-Task T1.1 (Milestone 1, digital twin): create precisecontrol/calib.py.
+Task T1.1 (Milestone 1, digital twin): create precisecontrol/arm/calib.py.
 
 Spec:
 - Class TwinCalibration holding, per joint (6, order from CLAUDE.md): zero (servo counts),
@@ -57,14 +57,14 @@ Spec:
 Tests (tests/test_calib.py): round trip to_rad(to_counts(q)) == q inside range; convention A
 puts the range middle at 0 rad; sign -1 mirrors; gripper range_min maps to -0.17453; save/load
 round trip in a temp dir; to_counts never leaves the calibrated range.
-Do not touch robot.py yet. Commit "T1.1 calibration module".
+Do not touch arm/bridge.py yet. Commit "T1.1 calibration module".
 ```
 You check: tests pass. Nothing to do at the arm.
 
 ### T1.2 Servo bus: read-only access and port detection
 
 ```text
-Task T1.2: in precisecontrol/robot.py (FeetechArm) add read-only helpers and port detection.
+Task T1.2: in precisecontrol/arm/feetech.py (FeetechArm) add read-only helpers and port detection.
 
 Spec:
 - find_port("auto"|path): if a path is given and exists, use it; "auto" = the only port in
@@ -82,12 +82,12 @@ read_counts/ping_all/read_torque_enabled/close and switches to simulate "unplugg
 "power off" (pings fail), "servo 3 missing". Reuse it in later tasks.
 Commit "T1.2 read-only bus helpers and port detection".
 ```
-You check: `python -c "from precisecontrol.robot import find_port; print(find_port())"` prints your port.
+You check: `python -c "from precisecontrol.arm.feetech import find_port; print(find_port())"` prints your port.
 
 ### T1.3 Connection lifecycle (connect, lost, reconnect, clean exit)
 
 ```text
-Task T1.3: create precisecontrol/connection.py (see PLAN.md section 4.5).
+Task T1.3: create precisecontrol/arm/connection.py (see PLAN.md section 4.5).
 
 Spec:
 - ArmConnection(port="auto", open_bus=callable, clock=time.monotonic, on_event=callable).

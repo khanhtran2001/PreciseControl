@@ -77,7 +77,7 @@ No new features. You read and probe today's code and model until you can explain
 runs in sim or read-only. Claude Code only answers questions and sets up scripts you ask for.
 
 ### M0.1 The map
-- **Do:** from `__main__.py` and `controller.py` only, draw on paper the path of one stick push:
+- **Do:** from `__main__.py` and `today/controller.py` only, draw on paper the path of one stick push:
   pad read, jog update, target, bridge, servo goal, measurement, viewer. Name the function at each arrow.
 - **Predict:** how many milliseconds between pushing the stick and the servo getting a new goal?
   (look for `CONTROL_HZ`).
@@ -125,7 +125,7 @@ went to a pose 3 degrees off from the twin; list 4 places in the chain where tha
 ## 5. Learning cards for M1 (one per task in `TASKS.md`)
 
 ### T1.1 Calibration module
-- **Learn:** layer B. Read the LeRobot calibration file of your arm and `robot.py` `Calibration`.
+- **Learn:** layer B. Read the LeRobot calibration file of your arm and `today/calibration.py`.
 - **Predict:** (1) The LeRobot file says `range_min`/`range_max` per joint. With convention A, what angle
   is `range_min` of `shoulder_lift`? (2) Today's code uses `COUNTS_PER_REV = 4095`, the task spec uses 4096.
   Which is right, and how many degrees of error does the wrong one make across a joint's full range?

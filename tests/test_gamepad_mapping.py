@@ -1,6 +1,6 @@
 import unittest
 
-from precisecontrol.gamepad import detect, released, state_from_mapping
+from precisecontrol.inputs.gamepad import detect, released, state_from_mapping
 
 
 class FakeJS:

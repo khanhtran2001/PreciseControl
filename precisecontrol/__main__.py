@@ -9,17 +9,21 @@
 """
 import argparse
 import os
+import sys
 import time
 
 import numpy as np
 
+from .arm.bridge import ArmBridge, TrackingFault
+from .arm.feetech import FeetechArm
 from .config import CONTROL_HZ, DEFAULT_MODEL
-from .controller import Controller, RunLog
-from .gamepad import PadState, PygamePad, ScriptedPad
-from .jog import Jogger
+from .inputs.gamepad import PadState, PygamePad, ScriptedPad
 from .kinematics import Kinematics
-from .robot import CAL_PATH, ArmBridge, Calibration, FeetechArm, TrackingFault
+from .runlog import RunLog
 from .sim import SimTwin
+from .today.calibration import CAL_PATH, Calibration
+from .today.controller import Controller
+from .today.jog import Jogger
 
 
 def demo_pad(t):
@@ -68,7 +72,9 @@ def build(args):
         if armed and args.demo:
             raise SystemExit("--demo can't drive the real arm")
         cal = Calibration.load(args.calib, sim.lo, sim.hi, zero=args.zero)
-        if armed and not args.yes:
+        if armed:
+            if not sys.stdin.isatty():
+                raise SystemExit("--real armed needs a person at a terminal to type ARM")
             print("\nThe REAL ARM will hold its pose with torque on, then follow the gamepad.")
             print("Clear the workspace. RB = deadman, Back = E-STOP, Ctrl-C = stop.")
             if input("Type ARM to continue: ").strip() != "ARM":
@@ -107,7 +113,7 @@ def run(args, on_tick=None):
     ctl = build(args)
     dash = None
     if args.dashboard:
-        from .dashboard import Dashboard
+        from .ui.dashboard import Dashboard
         dash = Dashboard(ctl, host=args.dashboard_host, port=args.dashboard_port).start()
         prev = on_tick
 
@@ -146,7 +152,6 @@ def add_args(p):
     p.add_argument("--calib", default=CAL_PATH, help="LeRobot calibration json of the follower")
     p.add_argument("--zero", choices=["A", "B"], default="A",
                    help="servo zero: A = middle of calibrated range (default), B = 2047")
-    p.add_argument("--yes", action="store_true", help="skip the typed ARM confirmation")
     p.add_argument("--release-on-exit", action="store_true",
                    help="torque off when the program ends (support the arm!). Default: keep holding")
     p.add_argument("--dashboard", action="store_true", help="serve the web dashboard")
