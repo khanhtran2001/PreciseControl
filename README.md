@@ -12,6 +12,7 @@ moving straight up by 2 mm, along a single axis, or holding position while you c
 | 2 | Jog modes: Cartesian X/Y/Z with axis lock, tool pitch, step jog | done |
 | 3 | Real SO-ARM101 mirrored live with the simulation (mirror check, armed jog, safety, run log) | done |
 | 4 | Control dashboard (3D twin, mode, selected joint, axis locks, angles, events) | done |
+| M1 | Digital twin, read-only (calibration, bus, connection, live twin, check, verify): see `docs/TASKS.md` | in progress |
 
 ## Setup (once)
 
@@ -36,6 +37,51 @@ python -m unittest discover -s tests -t .  # tests, no hardware needed
 ```
 
 Another model path: `--model path/to/scene.xml` or `PRECISE_MODEL=...`.
+
+## Digital twin (Milestone 1)
+
+The real arm's motor positions drive the MuJoCo model, joint by joint, read-only.
+
+**Calibration** (`precisecontrol/calib.py`). One rule for every joint, gripper included:
+
+    q_model = sign * (counts - zero) * 2*pi/4096 + offset
+
+Defaults come from the LeRobot file (`~/.cache/huggingface/lerobot/calibration/robots/so_follower/khanh_follower.json`):
+zero = middle of the calibrated range (convention A), sign +1, and for the gripper zero =
+`range_min` (jaws closed) with offset -10 deg (the model's closed limit). Once the guided twin
+check has run, its measured values are saved to `~/.config/precisecontrol/twin_calibration.json`
+and used instead. Going back to counts is always clipped to the calibrated range minus 20 counts.
+
+**Servo bus** (`precisecontrol/robot.py`). `--port auto` (the default) finds the arm's serial
+port: the only entry in `/dev/serial/by-id/`, else `/dev/ttyACM*` / `/dev/ttyUSB*`. With no port
+or several ports it stops with a message saying what to do. Read-only helpers: `ping_all()`
+(servos that don't answer), `read_torque_enabled()`, `read_counts()` (returns None instead of
+raising when the USB cable is pulled). Check your port:
+
+```bash
+python -c "from precisecontrol.robot import find_port; print(find_port())"
+```
+
+**Connection** (`precisecontrol/connection.py`). States `DISCONNECTED`, `CONNECTED`, `LOST`,
+each with a one-line reason (no port, "servo power on?", servos [3] missing, torque ON so the arm
+can't be moved by hand, ...). 20 failed reads in a row -> `LOST` ("USB unplugged" or "no answer,
+power off?"); it retries every second and goes back to `CONNECTED` by itself, no restart.
+Ctrl+Z is refused (a suspended program can't watch the arm); Ctrl+C, SIGTERM and SIGHUP exit
+cleanly. The only write is torque OFF, and only after you confirm.
+
+**Live twin** (`precisecontrol/twin.py`, read-only):
+
+```bash
+python -m precisecontrol.twin                 # MuJoCo window follows the real arm
+python -m precisecontrol.twin --torque-off    # first offers to switch torque off (asks you to hold the arm, type OFF)
+python -m precisecontrol.twin --headless      # no window: prints the angles twice a second
+```
+
+The overlay shows the arm state and its reason, then per joint: raw counts, model degrees,
+`OUT OF MODEL RANGE` if past the model's joint limit, `(last seen)` while LOST, and where the
+calibration came from. Options: `--port`, `--model`, `--ignore-saved` (LeRobot defaults instead
+of the saved twin calibration). Ctrl+Z is refused; Ctrl+C or closing the window prints
+`Disconnected.`
 
 ## Your controller
 
