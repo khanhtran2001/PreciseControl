@@ -7,14 +7,14 @@ Two ways to read a pad:
 2. A learned mapping, for generic pads (e.g. the USB "PS2-style" pads with buttons 1-4,
    SELECT/START and an ANALOG switch). Run the wizard once:
 
-       python -m precisecontrol.gamepad --learn
+       python -m precisecontrol.inputs.gamepad --learn
 
    It asks you to press each button and push each stick, and saves ~/.config/precisecontrol/pad.json.
    A saved mapping always wins over SDL's guess.
 
 Check what the program sees:
 
-       python -m precisecontrol.gamepad
+       python -m precisecontrol.inputs.gamepad
 
 Logical names used by the rest of the code (Xbox positions):
    a = bottom face button, b = right, x = left, y = top,
@@ -26,7 +26,7 @@ import os
 import time
 from dataclasses import dataclass, field
 
-from .config import DEADZONE
+from ..config import DEADZONE
 
 BUTTONS = ["a", "b", "x", "y", "lb", "rb", "back", "start", "guide", "ls", "rs",
            "up", "down", "left", "right"]
@@ -165,7 +165,7 @@ class PygamePad:
             return True
         raise RuntimeError(
             f"Found a controller ({pg.joystick.Joystick(i).get_name()}) that SDL doesn't know. "
-            "Run `python -m precisecontrol.gamepad --learn` once to map its buttons.")
+            "Run `python -m precisecontrol.inputs.gamepad --learn` once to map its buttons.")
 
     @property
     def name(self):
@@ -304,7 +304,7 @@ def learn(path=MAPPING_PATH, timeout=10.0):
         print("WARNING: no deadman (R1) mapped, so the arm will never move. Run --learn again.")
     if missing:
         print("Not mapped:", ", ".join(missing))
-    print("Check it with: python -m precisecontrol.gamepad")
+    print("Check it with: python -m precisecontrol.inputs.gamepad")
     return mapping
 
 

@@ -1,13 +1,17 @@
 """The real-arm path, against a fake servo bus (no hardware)."""
+import argparse
 import unittest
+from unittest import mock
 
 import numpy as np
 
-from precisecontrol.controller import Controller
-from precisecontrol.gamepad import PadState
-from precisecontrol.jog import Jogger
+from precisecontrol.today.controller import Controller
+from precisecontrol.inputs.gamepad import PadState
+from precisecontrol.today.jog import Jogger
 from precisecontrol.kinematics import Kinematics
-from precisecontrol.robot import (MAX_JOINT_SPEED, ArmBridge, Calibration, TRACK_TIME)
+from precisecontrol import __main__ as main
+from precisecontrol.arm.bridge import MAX_JOINT_SPEED, TRACK_TIME, ArmBridge
+from precisecontrol.today.calibration import Calibration
 from precisecontrol.sim import SimTwin
 
 from .helpers import needs_model, pad
@@ -224,3 +228,15 @@ class TestHandoffHook(TestControllerReal):
         ctl.set_external(ctl.measured + 0.02)
         self.run_for(pad(rb=True), 0.05)
         self.assertEqual(ctl.source, "gamepad")
+
+
+@needs_model
+class TestArming(unittest.TestCase):
+    def test_arming_needs_a_person_at_a_terminal(self):
+        args = main.add_args(argparse.ArgumentParser()).parse_args(["--real", "armed", "--no-log"])
+        with mock.patch.object(main, "PygamePad"), mock.patch.object(main.Calibration, "load"), \
+                mock.patch.object(main, "FeetechArm") as bus, mock.patch("sys.stdin") as stdin:
+            stdin.isatty.return_value = False
+            with self.assertRaises(SystemExit):
+                main.build(args)
+            bus.assert_not_called()
