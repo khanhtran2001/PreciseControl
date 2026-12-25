@@ -14,29 +14,25 @@ computers. Plain Python objects are enough for one arm and one operator.
 
 ## 2. The idea: follow one button press
 
-You press **"Z −"** on the screen. The tool should go down 1 mm. The press is passed along like a
-baton, and each module does one small thing with it:
+You press **"X +"** on the screen. The tool should go forward 1 mm. The press is passed along like a
+baton: each module does one small thing with it and hands it to the next.
 
-```
- INPUT  ──►  CONTROL  ──►  MODE  ──►  SAFETY  ──►  ARM  ──►  SCREEN
-```
+![One button press, from the screen button to the arm and back to the screen](img/one-press.svg)
 
-| Step | Module | Its question | What it passes on |
-|---|---|---|---|
-| 1 | **Input** | What did you ask for? | "jog Z, −1 step" |
-| 2 | **Control** | Is it allowed now? How far is one step? | "Z, −0.001 m" (or "no: E-STOP is on") |
-| 3 | **Mode** (WORLD) | Which joint angles put the tool there? | J2 −0.02°, J3 +0.45°, J4 −0.43° |
-| 4 | **Safety** | Is that move safe and slow enough? | the same angles, or a smaller move |
-| 5 | **Arm** | - | moves, then reports its real angles |
-| 6 | **Screen** (an Observer) | - | draws where the arm really is |
+Read it from top to bottom. The solid boxes are the modules, and the words beside the arrows are the
+baton. Two of them are not steps:
 
-Two helpers are not in the line. **Kinematics** is the calculator the Mode uses in step 3. **App** is
-the loop that carries the baton from one module to the next, many times a second.
+- **Kinematics** is the calculator the Mode uses.
+- **App** is the loop around everything. It carries the baton from one module to the next.
+
+If Control says no ("E-STOP is on"), the baton stops there and the screen shows why.
+
+_The angles are for the arm in its L pose. They come from today's kinematics._
 
 ### Now change one thing
 
 Each module only cares about the baton it receives, not about who passed it. So you can swap one and
-leave the rest alone:
+leave the rest alone. These are the dashed boxes in the picture:
 
 | You want | You swap | Everything else |
 |---|---|---|

@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1010" width="1000" height="1010" font-family="Helvetica, Arial, sans-serif"><defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1f2933"/></marker></defs><rect x="1" y="1" width="998" height="1008" rx="16" fill="#ffffff" stroke="#d5dce2" stroke-width="2"/>
+<text x="40" y="48" font-size="24" font-weight="700" fill="#1f2933" text-anchor="start">One press of “X +”: the tool goes forward 1 mm</text>
+<rect x="30" y="74" width="940" height="892" rx="18" fill="#f6f8fa" stroke="#9aa7b3" stroke-width="2" stroke-dasharray="7 6"/>
+<text x="52" y="106" font-size="16" font-weight="700" fill="#5b6875" text-anchor="start">APP</text>
+<text x="96" y="106" font-size="16" font-weight="400" fill="#5b6875" text-anchor="start">runs these steps again and again, many times a second</text>
+<rect x="290" y="130" width="330" height="78" rx="12" fill="#e3effc" stroke="#3b7dc4" stroke-width="2"/>
+<text x="455.0" y="163" font-size="20" font-weight="700" fill="#1f2933" text-anchor="middle">1  INPUT: the screen button</text>
+<text x="455.0" y="188" font-size="16" font-weight="400" fill="#1f2933" text-anchor="middle">What did you ask for?</text>
+<path d="M455.0 210 V270" fill="none" stroke="#1f2933" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="473.0" y="247" font-size="17" font-weight="600" fill="#1f2933" text-anchor="start">“jog X, +1 step”</text>
+<rect x="56" y="130" width="176" height="78" rx="12" fill="#ffffff" stroke="#3b7dc4" stroke-width="2" stroke-dasharray="6 5"/>
+<text x="144" y="152" font-size="13" font-weight="400" fill="#5b6875" text-anchor="middle">you can plug in</text>
+<text x="144" y="174" font-size="15" font-weight="600" fill="#1f2933" text-anchor="middle">gamepad</text>
+<text x="144" y="195" font-size="15" font-weight="600" fill="#1f2933" text-anchor="middle">keyboard (later)</text>
+<path d="M232 169.0 H287" stroke="#3b7dc4" stroke-width="2" stroke-dasharray="6 5"/>
+<rect x="290" y="275" width="330" height="78" rx="12" fill="#e3effc" stroke="#3b7dc4" stroke-width="2"/>
+<text x="455.0" y="308" font-size="20" font-weight="700" fill="#1f2933" text-anchor="middle">2  CONTROL</text>
+<text x="455.0" y="333" font-size="16" font-weight="400" fill="#1f2933" text-anchor="middle">Is it allowed? How far is one step?</text>
+<path d="M455.0 355 V415" fill="none" stroke="#1f2933" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="473.0" y="392" font-size="17" font-weight="600" fill="#1f2933" text-anchor="start">“X, +0.001 m”</text>
+<rect x="290" y="420" width="330" height="78" rx="12" fill="#fff0d6" stroke="#d98a1f" stroke-width="2"/>
+<text x="455.0" y="453" font-size="20" font-weight="700" fill="#1f2933" text-anchor="middle">3  MODE: WORLD</text>
+<text x="455.0" y="478" font-size="16" font-weight="400" fill="#1f2933" text-anchor="middle">Which joint angles do that?</text>
+<path d="M455.0 500 V560" fill="none" stroke="#1f2933" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="473.0" y="537" font-size="17" font-weight="600" fill="#1f2933" text-anchor="start">J2 +0.5°, J3 −0.6°, J4 +0.1°</text>
+<rect x="56" y="420" width="176" height="78" rx="12" fill="#ffffff" stroke="#d98a1f" stroke-width="2" stroke-dasharray="6 5"/>
+<text x="144" y="442" font-size="13" font-weight="400" fill="#5b6875" text-anchor="middle">you can plug in</text>
+<text x="144" y="464" font-size="15" font-weight="600" fill="#1f2933" text-anchor="middle">JOINT</text>
+<text x="144" y="485" font-size="15" font-weight="600" fill="#1f2933" text-anchor="middle">TOOL, USER, CRANE</text>
+<path d="M232 459.0 H287" stroke="#d98a1f" stroke-width="2" stroke-dasharray="6 5"/>
+<rect x="290" y="565" width="330" height="78" rx="12" fill="#fde4e1" stroke="#cc4b3c" stroke-width="2"/>
+<text x="455.0" y="598" font-size="20" font-weight="700" fill="#1f2933" text-anchor="middle">4  SAFETY</text>
+<text x="455.0" y="623" font-size="16" font-weight="400" fill="#1f2933" text-anchor="middle">Is it slow enough and in range?</text>
+<path d="M455.0 645 V705" fill="none" stroke="#1f2933" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="473.0" y="682" font-size="17" font-weight="600" fill="#1f2933" text-anchor="start">safe joint angles</text>
+<rect x="290" y="710" width="330" height="78" rx="12" fill="#e0f3e6" stroke="#3a9158" stroke-width="2"/>
+<text x="455.0" y="743" font-size="20" font-weight="700" fill="#1f2933" text-anchor="middle">5  ARM: the simulation</text>
+<text x="455.0" y="768" font-size="16" font-weight="400" fill="#1f2933" text-anchor="middle">Move, then report the real angles</text>
+<path d="M455.0 790 V872" fill="none" stroke="#1f2933" stroke-width="2.5" marker-end="url(#a)"/>
+<text x="473.0" y="828" font-size="17" font-weight="600" fill="#1f2933" text-anchor="start">the real joint angles</text>
+<rect x="56" y="710" width="176" height="78" rx="12" fill="#ffffff" stroke="#3a9158" stroke-width="2" stroke-dasharray="6 5"/>
+<text x="144" y="732" font-size="13" font-weight="400" fill="#5b6875" text-anchor="middle">you can plug in</text>
+<text x="144" y="754" font-size="15" font-weight="600" fill="#1f2933" text-anchor="middle">fake arm (tests)</text>
+<text x="144" y="775" font-size="15" font-weight="600" fill="#1f2933" text-anchor="middle">real motors (later)</text>
+<path d="M232 749.0 H287" stroke="#3a9158" stroke-width="2" stroke-dasharray="6 5"/>
+<rect x="720" y="420" width="216" height="78" rx="12" fill="#ffffff" stroke="#d98a1f" stroke-width="2"/>
+<text x="828" y="453" font-size="17" font-weight="700" fill="#1f2933" text-anchor="middle">KINEMATICS</text>
+<text x="828" y="477" font-size="15" font-weight="400" fill="#1f2933" text-anchor="middle">the calculator</text>
+<path d="M624 459.0 H716" stroke="#1f2933" stroke-width="2.5" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="435.0" y="392" font-size="15" font-weight="600" fill="#a8630a" text-anchor="end">You write this maths ↓</text>
+<text x="700" y="598" font-size="15" font-weight="600" fill="#a93627" text-anchor="start">The only way to the arm.</text>
+<text x="700" y="620" font-size="15" font-weight="400" fill="#a93627" text-anchor="start">No module can go around it.</text>
+<rect x="290" y="876" width="330" height="78" rx="12" fill="#ece7f8" stroke="#7a5fc0" stroke-width="2"/>
+<text x="455.0" y="909" font-size="20" font-weight="700" fill="#1f2933" text-anchor="middle">6  OBSERVER: the screen</text>
+<text x="455.0" y="934" font-size="16" font-weight="400" fill="#1f2933" text-anchor="middle">Draws where the arm really is</text>
+<rect x="56" y="876" width="176" height="78" rx="12" fill="#ffffff" stroke="#7a5fc0" stroke-width="2" stroke-dasharray="6 5"/>
+<text x="144" y="898" font-size="13" font-weight="400" fill="#5b6875" text-anchor="middle">you can plug in</text>
+<text x="144" y="920" font-size="15" font-weight="600" fill="#1f2933" text-anchor="middle">run log</text>
+<text x="144" y="941" font-size="13" font-weight="600" fill="#1f2933" text-anchor="middle">failure detector (later)</text>
+<path d="M232 915 H287" stroke="#7a5fc0" stroke-width="2" stroke-dasharray="6 5"/>
+<text x="500" y="990" font-size="15" font-weight="400" fill="#5b6875" text-anchor="middle">Dashed box = another module that fits the same place. The rest stays the same.</text></svg>
