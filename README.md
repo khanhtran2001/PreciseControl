@@ -12,6 +12,7 @@ moving straight up by 2 mm, along a single axis, or holding position while you c
 | 2 | Jog modes: Cartesian X/Y/Z with axis lock, tool pitch, step jog | done |
 | 3 | Real SO-ARM101 mirrored live with the simulation (mirror check, armed jog, safety, run log) | done |
 | 4 | Control dashboard (3D twin, mode, selected joint, axis locks, angles, events) | done |
+| M1 | Digital twin, read-only (calibration, bus, connection, live twin, check, verify): see `docs/TASKS.md` | in progress |
 
 ## Setup (once)
 
@@ -28,8 +29,8 @@ feetech-servo-sdk. The SO101 MuJoCo model is read from `~/Projects/SO_ARM101_Sim
 ## Run
 
 ```bash
-python -m precisecontrol.gamepad --learn   # 0. generic USB pad? map it once (see below)
-python -m precisecontrol.gamepad           # 1. check your controller: sticks and buttons print live
+python -m precisecontrol.inputs.gamepad --learn   # 0. generic USB pad? map it once (see below)
+python -m precisecontrol.inputs.gamepad           # 1. check your controller: sticks and buttons print live
 python -m precisecontrol                   # 2. jog the simulated arm with the controller
 python -m precisecontrol --demo            #    no controller? scripted inputs
 python -m unittest discover -s tests -t .  # tests, no hardware needed
@@ -37,15 +38,60 @@ python -m unittest discover -s tests -t .  # tests, no hardware needed
 
 Another model path: `--model path/to/scene.xml` or `PRECISE_MODEL=...`.
 
+## Digital twin (Milestone 1)
+
+The real arm's motor positions drive the MuJoCo model, joint by joint, read-only.
+
+**Calibration** (`precisecontrol/arm/calib.py`). One rule for every joint, gripper included:
+
+    q_model = sign * (counts - zero) * 2*pi/4096 + offset
+
+Defaults come from the LeRobot file (`~/.cache/huggingface/lerobot/calibration/robots/so_follower/khanh_follower.json`):
+zero = middle of the calibrated range (convention A), sign +1, and for the gripper zero =
+`range_min` (jaws closed) with offset -10 deg (the model's closed limit). Once the guided twin
+check has run, its measured values are saved to `~/.config/precisecontrol/twin_calibration.json`
+and used instead. Going back to counts is always clipped to the calibrated range minus 20 counts.
+
+**Servo bus** (`precisecontrol/arm/feetech.py`). `--port auto` (the default) finds the arm's serial
+port: the only entry in `/dev/serial/by-id/`, else `/dev/ttyACM*` / `/dev/ttyUSB*`. With no port
+or several ports it stops with a message saying what to do. Read-only helpers: `ping_all()`
+(servos that don't answer), `read_torque_enabled()`, `read_counts()` (returns None instead of
+raising when the USB cable is pulled). Check your port:
+
+```bash
+python -c "from precisecontrol.robot import find_port; print(find_port())"
+```
+
+**Connection** (`precisecontrol/arm/connection.py`). States `DISCONNECTED`, `CONNECTED`, `LOST`,
+each with a one-line reason (no port, "servo power on?", servos [3] missing, torque ON so the arm
+can't be moved by hand, ...). 20 failed reads in a row -> `LOST` ("USB unplugged" or "no answer,
+power off?"); it retries every second and goes back to `CONNECTED` by itself, no restart.
+Ctrl+Z is refused (a suspended program can't watch the arm); Ctrl+C, SIGTERM and SIGHUP exit
+cleanly. The only write is torque OFF, and only after you confirm.
+
+**Live twin** (`precisecontrol/twin.py`, read-only):
+
+```bash
+python -m precisecontrol.twin                 # MuJoCo window follows the real arm
+python -m precisecontrol.twin --torque-off    # first offers to switch torque off (asks you to hold the arm, type OFF)
+python -m precisecontrol.twin --headless      # no window: prints the angles twice a second
+```
+
+The overlay shows the arm state and its reason, then per joint: raw counts, model degrees,
+`OUT OF MODEL RANGE` if past the model's joint limit, `(last seen)` while LOST, and where the
+calibration came from. Options: `--port`, `--model`, `--ignore-saved` (LeRobot defaults instead
+of the saved twin calibration). Ctrl+Z is refused; Ctrl+C or closing the window prints
+`Disconnected.`
+
 ## Your controller
 
 Xbox, PlayStation and Switch Pro pads work as they are. Generic USB pads (the PS2-style ones with
 buttons 1-4, SELECT, START and an ANALOG switch) report their buttons as plain numbers, so map yours once:
 
 1. Turn **ANALOG on** (LED lit). Without it the sticks act like a D-pad.
-2. `python -m precisecontrol.gamepad --learn` and follow the prompts: press R1, L1, R2, L2, the four
+2. `python -m precisecontrol.inputs.gamepad --learn` and follow the prompts: press R1, L1, R2, L2, the four
    face buttons, SELECT, START, the D-pad, then push each stick up and right. Wait 10 s to skip one.
-3. `python -m precisecontrol.gamepad` shows what the program reads. Pushing a stick up should give a
+3. `python -m precisecontrol.inputs.gamepad` shows what the program reads. Pushing a stick up should give a
    positive number, and R1 should show `rb`.
 
 The mapping is saved in `~/.config/precisecontrol/pad.json` and used from then on.
@@ -114,11 +160,22 @@ position, pitch and roll, but not yaw (yaw follows from where the arm points).
 
 ## Layout
 
-- `precisecontrol/gamepad.py`: SDL GameController input (Xbox, PlayStation and Switch pads share one layout)
-- `precisecontrol/jog.py`: pendant logic. Pure: PadState in, joint target out, no hardware
-- `precisecontrol/kinematics.py`: tool point FK and (x, y, z, pitch) IK on the MuJoCo model
-- `precisecontrol/sim.py`: MuJoCo twin, viewer with status overlay
-- `precisecontrol/robot.py`: Feetech bus, LeRobot calibration, the safety layer (`ArmBridge`)
-- `precisecontrol/controller.py`: one tick of gamepad -> jog -> arm -> twin, the run log
-- `precisecontrol/dashboard.py`, `precisecontrol/web/`: the dashboard server and page
-- `precisecontrol/__main__.py`: command line and the 100 Hz loop
+The numbers are the modules in `docs/PLAN.md`; how they plug together is in `docs/DESIGN.md`. "Empty" files hold only the contract, to be filled in.
+
+```
+precisecontrol/
+  __main__.py          the program that runs today
+  contracts/           the sockets between modules: commands, state, ports (docs/DESIGN.md)
+  app.py               the socket board: one loop that joins the modules
+  inputs/       (1)    gamepad.py reads the pad;  pad.py, screen.py -> commands (empty)
+  core/         (2)    arbiter.py, control.py (empty)
+  modes/        (3)    joint.py, cartesian.py (WORLD/TOOL/USER), crane.py (empty, yours to write)
+  kinematics.py (4)    joint angles <-> tool position
+  arm/bridge.py (5)    safety: the only path from a target to the motors
+  arm/          (6)    feetech.py (servo bus), connection.py, calib.py
+  sim.py, twin.py (7)  the MuJoCo model; the live twin of the real arm
+  ui/           (8)    dashboard.py (web server) and web/ (pages, view3d.js)
+  runlog.py     (9)    one CSV row per tick
+  profile.py   (10)    everything specific to one arm: profiles/so101.json
+  today/               the code that runs now, replaced piece by piece
+```

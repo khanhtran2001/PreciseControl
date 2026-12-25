@@ -9,8 +9,8 @@ dependencies = ["numpy>=1.26", "mujoco>=3.1", "pygame>=2.5", "feetech-servo-sdk>
 requires = ["setuptools>=64"]
 build-backend = "setuptools.build_meta"
 
-[tool.setuptools]
-packages = ["precisecontrol"]
+[tool.setuptools.packages.find]
+include = ["precisecontrol*"]
 
 [tool.setuptools.package-data]
-precisecontrol = ["web/*", "web/vendor/*"]
+precisecontrol = ["ui/web/*", "ui/web/vendor/*", "profiles/*.json"]

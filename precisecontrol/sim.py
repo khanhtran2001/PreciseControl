@@ -90,3 +90,24 @@ class SimTwin:
         if self.viewer is not None:
             self.viewer.close()
             self.viewer = None
+
+
+class SimArm:
+    """The simulated arm as a contracts.ports.Arm: drop-in for the real one."""
+    kind = "sim"
+
+    def __init__(self, sim):
+        self.sim = sim
+
+    def read(self):
+        return self.sim.q()
+
+    def send(self, q_goal, dt):
+        self.sim.set_target(q_goal)
+        self.sim.step(dt)
+
+    def status(self):
+        return "CONNECTED", "simulation"
+
+    def close(self):
+        self.sim.close()

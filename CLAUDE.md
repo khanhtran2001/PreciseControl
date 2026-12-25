@@ -1,46 +1,70 @@
-# PreciseControl: rules for Claude Code
+# PreciseControl: rules for coding agents
 
-Pendant-style precise jog control for a real **SO-ARM101** (LeRobot SO-101 follower, 6 Feetech
-STS3215 servos) with a live MuJoCo twin. Plan: `docs/PLAN.md`. Task list: `docs/TASKS.md`.
-Do one task at a time, in order, and stop for the human's check where a task says so.
+Precise jog control for a real **SO-ARM101** (LeRobot SO-101 follower, 6 Feetech STS3215 servos)
+with a live MuJoCo twin. Design: `docs/PLAN.md`. Tasks: `docs/TASKS.md`. Learning: `docs/LEARNING.md`.
 
-## Environment
+## The ten rules
 
-- Linux. Project venv: `bash setup_env.sh` once, then `source .venv/bin/activate`.
-- Python 3.12, deps in `pyproject.toml` (numpy, mujoco, pygame, feetech-servo-sdk).
-- MuJoCo model (do not copy into the repo): `~/Projects/SO_ARM101_Simu/SO101/scene.xml`
-  (`so101_new_calib.xml`: zero pose = "L" pose, upper arm up, forearm forward). Override with
-  `PRECISE_MODEL` or `--model`.
-- LeRobot calibration of this arm: `~/.cache/huggingface/lerobot/calibration/robots/so_follower/khanh_follower.json`.
-- Arm port: `/dev/serial/by-id/usb-1a86_USB_Single_Serial_5A7A018622-if00` (usually `/dev/ttyACM0`).
-- Gamepad: generic PS2-style "USB Gamepad" 0810:0001 (buttons 1-4, L1/L2/R1/R2, SELECT, START,
-  ANALOG switch; L2/R2 are digital). SDL has a GameController mapping for it.
-- Related code to reuse ideas from (read-only, don't modify): `~/Projects/SO_101_Control/so101lab`
-  (bus.py, calib.py, kin.py, monitors.py).
+**Control**
+1. **Plan, then code.** Before editing, say in five lines or fewer: the goal, the files you will
+   touch, and the check that proves it works. Wait for khanh's OK if it touches servo writes, units,
+   a `docs/PLAN.md` decision or a new dependency. Stay in that scope; list other problems, don't fix them.
+2. **Try on a trial branch, keep through a pull request.** Never push to `main`; khanh merges.
+   - **Trial** (`trial/<idea>`): answers one question with a demo, in simulation only. Quick code is
+     fine and rules 8 and 9 wait. It ends with a note in `docs/trials.md` on that branch: the
+     question, how to run it, what we saw, keep or drop. Never merge a trial branch as it is.
+   - **Keep**: once khanh says keep, rebuild the idea on a clean branch, one task per pull request,
+     under all ten rules. Aim for under 300 changed lines of code (tests and docs not counted);
+     past that, stop and split.
+
+**Safety**
+3. **Agents never power or move the arm.** Never run `--real armed`, write Goal_Position or change
+   Torque_Enable (off makes the arm drop). Only khanh types those commands. Reading (`--real mirror`) is fine.
+4. **One place writes to the servos** (`precisecontrol/robot.py`, moving to `precisecontrol/arm/`).
+   Trials never change it. It must keep the speed cap,
+   range clip, lead cap and tracking watchdog. The deadman is in the controller; the torque limit is
+   not built yet. A change to any of these gets its own pull request, a fake-arm test for each
+   behaviour, and a `/code-review` in fresh context.
+
+**Quality**
+5. **Show evidence, not "done".** Paste the command and the end of its output, with the skipped
+   count. `OK (skipped=21)` means the MuJoCo model was missing and half the tests did not run.
+6. **No magic numbers.** Each constant has a unit and a source: `datasheet`, `measured (notebook T1.5)`
+   or `chosen (reason)`. If two files disagree on a number, stop and ask.
+7. **Keep the layers apart.** Jog, modes, kinematics and calibration maths never import servo or
+   screen code. The screen shows state and sends requests; it never computes its own numbers.
+
+**Understanding**
+8. **khanh writes the core idea.** For parts marked "you write" in `docs/LEARNING.md`: write the tests,
+   ask the Predict questions, then review and hint only when asked. Those tests stay red until khanh
+   makes them pass. If khanh says "just do it", do it and note what was skipped in `docs/notebook/`.
+9. **Explain before merge.** End each pull request with: what changed, why this way, what could still
+   go wrong, and one question for khanh to answer without looking at the code.
+
+**Growth**
+10. **Add a rule only after the same mistake happens twice**, with its reason. Remove a rule that no
+    longer prevents a mistake. Keep this file under 80 lines; put long procedures in `docs/`.
+
+## Conventions
+
+- Radians and metres in code; degrees and mm only on screens and in docs.
+- Joint order: shoulder_pan, shoulder_lift, elbow_flex, wrist_flex, wrist_roll, gripper.
 
 ## Commands
 
 ```bash
-python -m unittest discover -s tests -t .      # all tests, no hardware, ~5 s
-python -m precisecontrol --demo                # sim with scripted input
+bash setup_env.sh && source .venv/bin/activate   # once; Python 3.12
+python -m unittest discover -s tests -t .        # all tests, no hardware; want 0 skipped
+python -m unittest tests.test_jog_joint          # one file
+python -m precisecontrol --demo                  # sim with scripted input
 ```
 
-## Hard safety rules
+## Facts you can't see from the code
 
-1. **Never move the real arm on your own.** Don't run anything with `--real armed`, don't
-   write Goal_Position or Torque_Enable=1, unless the human explicitly asks in this session.
-2. Read-only access (`--real mirror`, the twin) is fine. Torque OFF is a write: only after
-   the human confirms (the arm drops).
-3. Every write path to the servos goes through one module (the bridge) with: deadman, speed
-   cap, calibrated-range clip, lead cap, tracking watchdog, torque limit.
-4. Never leave a process suspended (Ctrl+Z) while torque is on.
-5. Hardware tests are run by the human. Code must have a fake-bus test for every behaviour
-   before it touches the arm.
-
-## Code conventions
-
-- Units: radians and metres inside the code; degrees and mm only on screens and in docs.
-- Joint order everywhere: shoulder_pan, shoulder_lift, elbow_flex, wrist_flex, wrist_roll, gripper.
-- Pure logic (jog, calibration maths) has no hardware or GUI imports, so it's unit-testable.
-- Each task ends with: tests pass, README/docs updated, one commit with a clear message, push.
-- Don't change `docs/PLAN.md` decisions without asking the human.
+- MuJoCo model, not in the repo: `~/Projects/SO_ARM101_Simu/SO101/scene.xml` (`so101_new_calib.xml`;
+  zero pose = "L": upper arm up, forearm forward). Override with `PRECISE_MODEL` or `--model`.
+- Calibration of this arm: `~/.cache/huggingface/lerobot/calibration/robots/so_follower/khanh_follower.json`.
+- Arm port: `/dev/serial/by-id/usb-1a86_USB_Single_Serial_5A7A018622-if00` (often `/dev/ttyACM0`).
+- Gamepad: PS2-style "USB Gamepad" 0810:0001; L2/R2 are on/off; ANALOG must be on for the sticks.
+- Read for ideas, never modify: `~/Projects/SO_101_Control/so101lab`.
+- Never suspend (Ctrl+Z) a process while torque is on: the control loop and its watchdog stop.

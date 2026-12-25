@@ -3,7 +3,7 @@ import unittest
 import numpy as np
 
 from precisecontrol.__main__ import demo_pad
-from precisecontrol.jog import Jogger
+from precisecontrol.today.jog import Jogger
 from precisecontrol.sim import SimTwin
 
 from .helpers import needs_model, pad
