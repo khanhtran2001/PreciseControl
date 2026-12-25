@@ -41,6 +41,9 @@ runtime-failure-detection research.
 
 ## 4. The system in one picture
 
+_How the modules plug together is in `docs/DESIGN.md` (2026-12-25, draft). Its section 10 lists three
+proposed changes to this plan._
+
 ```
  INPUTS (each turns raw input into Commands)
    PadInput (R1 deadman, sticks, D-pad)   ScreenInput (buttons, bounded steps)
@@ -206,12 +209,12 @@ runs. Files marked "empty" hold only the contract; the maths in them is khanh's 
 | Now | Becomes |
 |---|---|
 | `today/jog.py` `Jogger` (reads the pad, owns buttons and modes) | `inputs/pad.py`, `core/`, `modes/joint.py`, `modes/cartesian.py` (empty) |
-| `today/controller.py` (separate sim / mirror / armed branches) | `core/control.py` and one loop over a `Backend` (`arm/backend.py`) |
+| `today/controller.py` (separate sim / mirror / armed branches) | `core/control.py` and `app.py`, one loop over the sockets in `contracts/ports.py` |
 | `today/calibration.py` (armed path, 4095 counts) | `arm/calib.py`, which the twin already uses |
 | `kinematics.py`, `sim.py`, `twin.py`, `runlog.py` | kept; geometry comes from the profile later |
 | `arm/bridge.py`, `arm/feetech.py`, `arm/connection.py` | kept (the bridge stays the only writer of goals) |
-| `ui/dashboard.py`, `ui/web/` | kept as the web server; pages rebuilt in M2 from `state.py` |
+| `ui/dashboard.py`, `ui/web/` | kept as the web server; pages rebuilt in M2 from `contracts/state.py` |
 | branches `wip/modes-and-port`, `wip/digital-twin` | read for ideas in M4/M6, not merged as they are |
 
-`tests/test_skeleton.py` checks the layers: modes and core never import inputs, screens or motors,
-and only `arm/` writes to the servos.
+`tests/test_skeleton.py` checks the layers: a module imports only the contracts, and only `arm/`
+writes to the servos.

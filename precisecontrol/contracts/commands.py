@@ -12,10 +12,10 @@ KINDS = {
     "jog": {"axis", "value", "how"},     # how = "speed" (value -1..1) or "step" (value +1 / -1)
     "gripper": {"value", "how"},         # + opens; how as for jog
     "select_joint": {"to"},              # "next", "prev" or an index 0..4
-    "set_coord": {"to"},                 # "next" or a name from core.state.COORDS
+    "set_coord": {"to"},                 # "next" or a name from contracts.state.COORDS
     "set_user_frame": {"to"},            # which taught frame USER uses
     "set_override": {"to"},              # "up", "down", "next" (wraps) or a level name
-    "set_lock": {"to"},                  # "next" or a name from core.state.LOCKS
+    "set_lock": {"to"},                  # "next" or a name from contracts.state.LOCKS
     "position_lock": {"on"},
     "deadman": {"on"},                   # an input reports its enable switch (pad: R1)
     "stick_centred": set(),              # the pad reports the stick is back (after select_joint)

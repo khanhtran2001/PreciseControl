@@ -4,14 +4,19 @@ import pathlib
 import unittest
 
 import precisecontrol
-from precisecontrol.commands import KINDS, Command
+from precisecontrol.contracts.commands import KINDS, Command
 from precisecontrol.config import JOINTS, SHORT
-from precisecontrol.core.state import COORDS
+from precisecontrol.contracts.state import COORDS
 from precisecontrol.profile import ArmProfile
 
 ROOT = pathlib.Path(precisecontrol.__file__).parent
 FILES = {str(p.relative_to(ROOT)): ast.parse(p.read_text()) for p in ROOT.rglob("*.py")}
-PURE = ("commands.py", "state.py", "profile.py", "core/", "modes/", "arm/calib.py")
+PURE = ("contracts/", "profile.py", "app.py", "core/", "modes/", "arm/calib.py")
+# each module, and the only parts of the project it may import (docs/DESIGN.md)
+SHARED = ("contracts", "config")
+MODULES = {"contracts/": (), "inputs/": SHARED, "core/": SHARED, "modes/": SHARED, "kinematics.py": SHARED,
+           "arm/": SHARED, "sim.py": SHARED, "ui/": SHARED, "runlog.py": SHARED, "profile.py": (),
+           "app.py": SHARED}
 
 
 def imports(rel):
@@ -46,12 +51,21 @@ class TestLayers(unittest.TestCase):
             if calls & {"write_counts", "torque"}:
                 self.assertIn(rel, {"arm/feetech.py", "arm/bridge.py", "arm/connection.py"})
 
-    def test_control_and_modes_do_not_know_inputs_screens_or_motors(self):
+    def test_modules_only_know_the_contracts(self):
         for rel in FILES:
-            if rel.startswith(("core/", "modes/")):
-                bad = {i for i in imports(rel)
-                       if i.startswith(tuple(f"precisecontrol.{x}" for x in ("inputs", "ui", "arm", "today")))}
+            for module, allowed in MODULES.items():
+                if not rel.startswith(module):
+                    continue
+                own = "precisecontrol." + module.rstrip("/").removesuffix(".py")
+                ok = (own, *(f"precisecontrol.{a}" for a in allowed))
+                bad = {i for i in imports(rel) if i.startswith("precisecontrol.")
+                       and not any(i == o or i.startswith(o + ".") for o in ok)}
                 self.assertFalse(bad, f"{rel} imports {bad}")
+
+    def test_every_file_belongs_to_a_module(self):
+        whole_program = ("__init__.py", "config.py", "__main__.py", "twin.py", "today/")
+        for rel in FILES:
+            self.assertTrue(rel.startswith((*MODULES, *whole_program)), f"{rel}: add it to MODULES")
 
 
 class TestContracts(unittest.TestCase):

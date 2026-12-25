@@ -2,9 +2,10 @@
 
 
 class Arbiter:
-    """Rules (docs/PLAN.md section 5): nothing moves without a deadman; no mode, frame or lock change
-    while jogging; the stick returns to centre after select_joint; pad over screen over external."""
+    """Rules (docs/PLAN.md section 5): nothing moves without a deadman; a locked axis does not move;
+    no mode, frame or lock change while jogging; the stick returns to centre after select_joint;
+    pad over screen over external."""
 
-    def refuse(self, command, state, jogging):
+    def refuse(self, command, jog, jogging):
         """None if the command may act, else the reason, in words for the screen."""
         raise NotImplementedError("M2: arbiter rules")

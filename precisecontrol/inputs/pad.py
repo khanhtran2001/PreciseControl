@@ -1,4 +1,4 @@
-"""PadInput: PadState -> Commands. The only place that knows which button does what.
+"""PadInput: the gamepad as a contracts.ports.Input. The only place that knows which button does what.
 
 Reading the pad itself stays in inputs/gamepad.py.
 """
@@ -7,7 +7,9 @@ Reading the pad itself stays in inputs/gamepad.py.
 class PadInput:
     name = "pad"
 
-    def poll(self, pad, state):
-        """Commands for this tick. `state` (JogState) is only read, e.g. to know which axis the left
-        stick means in the active mode."""
+    def __init__(self, pad):
+        self.pad = pad            # anything with read() -> PadState
+        self.connected = False
+
+    def poll(self, jog):
         raise NotImplementedError("M2: pad -> commands")

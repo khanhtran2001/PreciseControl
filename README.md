@@ -160,19 +160,19 @@ position, pitch and roll, but not yaw (yaw follows from where the arm points).
 
 ## Layout
 
-The numbers are the modules in `docs/PLAN.md`. "Empty" files hold only the contract, to be filled in.
+The numbers are the modules in `docs/PLAN.md`; how they plug together is in `docs/DESIGN.md`. "Empty" files hold only the contract, to be filled in.
 
 ```
 precisecontrol/
   __main__.py          the program that runs today
-  commands.py          what every input sends ("jog Z +1 step", "set_coord TOOL")
-  state.py             RobotState: the one snapshot screens and log read
+  contracts/           the sockets between modules: commands, state, ports (docs/DESIGN.md)
+  app.py               the socket board: one loop that joins the modules
   inputs/       (1)    gamepad.py reads the pad;  pad.py, screen.py -> commands (empty)
-  core/         (2)    state.py: mode, lock, speed;  arbiter.py, control.py (empty)
+  core/         (2)    arbiter.py, control.py (empty)
   modes/        (3)    joint.py, cartesian.py (WORLD/TOOL/USER), crane.py (empty, yours to write)
   kinematics.py (4)    joint angles <-> tool position
   arm/bridge.py (5)    safety: the only path from a target to the motors
-  arm/          (6)    feetech.py (servo bus), connection.py, calib.py, backend.py
+  arm/          (6)    feetech.py (servo bus), connection.py, calib.py
   sim.py, twin.py (7)  the MuJoCo model; the live twin of the real arm
   ui/           (8)    dashboard.py (web server) and web/ (pages, view3d.js)
   runlog.py     (9)    one CSV row per tick

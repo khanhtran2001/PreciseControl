@@ -42,6 +42,11 @@ class Kinematics:
         self._set(q)
         return self.data.site_xpos[self.sid].copy(), self.data.site_xmat[self.sid].reshape(3, 3)[:, 0].copy()
 
+    def rotation(self, q):
+        """3x3: the tool's axes, as columns, in base coordinates."""
+        self._set(q)
+        return self.data.site_xmat[self.sid].reshape(3, 3).copy()
+
     @staticmethod
     def pitch_of(p, a):
         r = np.array([p[0], p[1], 0.0])
