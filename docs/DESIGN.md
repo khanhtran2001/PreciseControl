@@ -12,35 +12,52 @@ module is ready, plug it in without editing the others.
 **Not a goal:** loading plugins at run time, several arms at once, or running modules on different
 computers. Plain Python objects are enough for one arm and one operator.
 
-## 2. The idea: sockets and plugs
+## 2. The idea: follow one button press
 
-A module never talks to another module. It talks to a **socket**: a short list of methods. Anything
-with those methods fits.
+You press **"Z −"** on the screen. The tool should go down 1 mm. The press is passed along like a
+baton, and each module does one small thing with it:
 
 ```
- pad      ─┐                                                              ┌─ screen
- screen   ─┤ INPUT ──► CONTROL ──────► SAFETY ──► ARM (simulation         ├─ 3D twin
- keyboard ─┘             │  ▲            │              or real motors)    ├─ run log
- (later)                 ▼  │            │                                └─ failure detector (later)
-                        MODE               └─ measured angles ─► APP ──────► OBSERVER
-             (JOINT, WORLD, TOOL, ...)                       one RobotState per tick
-                         │
-                     KINEMATICS
-
- APP is the socket board: the one loop that calls each of them in turn. It knows only the sockets.
+ INPUT  ──►  CONTROL  ──►  MODE  ──►  SAFETY  ──►  ARM  ──►  SCREEN
 ```
 
-Three things travel between modules, and nothing else:
+| Step | Module | Its question | What it passes on |
+|---|---|---|---|
+| 1 | **Input** | What did you ask for? | "jog Z, −1 step" |
+| 2 | **Control** | Is it allowed now? How far is one step? | "Z, −0.001 m" (or "no: E-STOP is on") |
+| 3 | **Mode** (WORLD) | Which joint angles put the tool there? | J2 −0.02°, J3 +0.45°, J4 −0.43° |
+| 4 | **Safety** | Is that move safe and slow enough? | the same angles, or a smaller move |
+| 5 | **Arm** | - | moves, then reports its real angles |
+| 6 | **Screen** (an Observer) | - | draws where the arm really is |
 
-| What | From → to | Meaning |
+Two helpers are not in the line. **Kinematics** is the calculator the Mode uses in step 3. **App** is
+the loop that carries the baton from one module to the next, many times a second.
+
+### Now change one thing
+
+Each module only cares about the baton it receives, not about who passed it. So you can swap one and
+leave the rest alone:
+
+| You want | You swap | Everything else |
 |---|---|---|
-| `Command` | input → control | what the operator asks: "jog Z +1 step", "E-STOP" |
-| joint angles (6 numbers, rad) | control → safety → arm, and back | target, goal, measured |
-| `RobotState` | app → observers | everything about this tick, as a copy nobody can change |
+| a keyboard instead of the screen | Input | stays the same |
+| to move along the gripper, not the table | Mode: WORLD → TOOL | stays the same |
+| the real arm instead of the simulation | Arm | stays the same |
+| to test your own Mode with no arm at all | fakes for all the others | your Mode doesn't notice |
+
+### Why "socket"?
+
+A wall socket does not care whether you plug in a lamp or a phone charger. Only the shape of the plug
+matters. Here the "shape" is a short list of functions a module must have. Every Arm, for example,
+must have `read()` ("where are you?") and `send()` ("go here"). The simulated arm has both, so it
+fits. The real arm will have both, so it will fit too.
+
+The shapes are written in `precisecontrol/contracts/ports.py`.
 
 ## 3. The modules
 
-Each card: its one job, what comes in and goes out, what it must not know, who writes it.
+The same modules in detail. Each row: its one job, what comes in and goes out, what it must not know,
+who writes it.
 
 | Module | One job | In → out | Must not know | Written by |
 |---|---|---|---|---|
@@ -52,6 +69,10 @@ Each card: its one job, what comes in and goes out, what it must not know, who w
 | **Arm** `arm/`, `sim.py` | read and move six joints | goal → measured angles | everything above it | sim exists; real one in M5 |
 | **Observer** `ui/`, `runlog.py`, twin | show or record | RobotState → pixels, a file | it asks nothing and changes nothing | Claude Code |
 | **App** `app.py` | call the others in the right order | - | who is behind each socket | exists |
+
+Two of the things passed along have names in the code. A **`Command`** is the request from step 1. A
+**`RobotState`** is a snapshot of everything (angles, mode, why it isn't moving) that the App hands to
+every Observer on each round. It is a copy, so a screen can't change it by accident.
 
 Two details that matter:
 
@@ -153,6 +174,6 @@ if a new file belongs to no module, or if anything outside `arm/` writes to the 
 
 ## 11. Decide
 
-- **Are these the right eight modules?** If a card is unclear, that is a problem with the card.
+- **Are these the right eight modules?** If a row is unclear, that is a problem with the row.
 - **Which module first?** I suggest JOINT mode: the smallest one, and it uses every socket once Control
   and one Input exist.
